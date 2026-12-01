@@ -10,6 +10,17 @@ def manifest = json('permission-manifest.config.json')
 assert pkg.name == 'example-admin' && pkg.version == '0.1.0-SNAPSHOT'
 assert lock.name == pkg.name && lock.version == pkg.version
 assert lock.packages[''].name == pkg.name && lock.packages[''].version == pkg.version
+assert pkg.scripts.lint && pkg.scripts.typecheck && pkg.scripts.test && pkg.scripts.build
+assert pkg.engines.node && pkg.engines.npm
+['eslint.config.mjs', '.prettierrc.json', 'src/env.d.ts'].each { path ->
+    assert new File(root, path).isFile(): "Missing static-check configuration: ${path}"
+}
+def tsconfig = json('tsconfig.json')
+['strict', 'noUnusedLocals', 'noUnusedParameters', 'noUncheckedIndexedAccess', 'verbatimModuleSyntax'].each { option ->
+    assert tsconfig.compilerOptions[option] == true: "Required TypeScript option: ${option}"
+}
+assert new File(root, '.github/workflows/ci.yml').text.contains('npm run lint')
+assert new File(root, '.github/workflows/ci.yml').text.contains('actions/setup-node@v5')
 ['stellar-enclosure-web-shared', 'stellar-enclosure-tianquan-jianshen-react-sdk'].each { module ->
     def name = '@stellar-enclosure/' + module
     assert pkg.dependencies[name] == '0.1.0'

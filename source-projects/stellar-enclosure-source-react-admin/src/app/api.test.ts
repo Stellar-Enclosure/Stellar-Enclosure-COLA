@@ -52,13 +52,13 @@ describe('React Admin OAuth', () => {
   it('binds direct API requests to the assigned Resource and omits cookies', async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({data: 'ok'}))
     const app = createApplicationAuthorization(env, false, runtime(), fetcher)
-    expect(vi.mocked(createPublicOAuthClient).mock.calls[0][0].registrations).toEqual([
+    expect(vi.mocked(createPublicOAuthClient).mock.lastCall?.[0].registrations).toEqual([
       expect.objectContaining({resource: env.VITE_OAUTH_RESOURCE, apiBaseUrl: apiBase,
         redirectUri: webOrigin + '/admin/oauth/callback',
         popupRedirectUri: webOrigin + '/admin/oauth/popup-callback', browserBound: true}),
     ])
     await expect(app.api.request('/api/v1/orders')).resolves.toEqual({data: 'ok'})
-    const [url, request] = fetcher.mock.calls[0]
+    const [url, request] = fetcher.mock.lastCall ?? []
     expect(url.toString()).toBe(apiBase + 'api/v1/orders')
     expect(request.credentials).toBe('omit')
     expect(request.headers.get('Authorization')).toBe('Bearer fixture-access')

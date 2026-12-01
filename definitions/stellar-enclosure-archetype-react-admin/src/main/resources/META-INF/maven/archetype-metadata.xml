@@ -15,6 +15,8 @@
         <include>package.json</include>
         <include>package-lock.json</include>
         <include>tsconfig.json</include>
+        <include>eslint.config.mjs</include>
+        <include>.prettierrc.json</include>
         <include>vite.config.ts</include>
         <include>index.html</include>
         <include>permission-manifest.config.json</include>

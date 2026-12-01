@@ -16,10 +16,13 @@ Set `PAC_SDK_DIR` to the reviewed web-sdk checkout, `PAC_TOOLCHAIN_LOCK` to the 
 
 ```sh
 npm ci
+npm run lint
 npm run typecheck
 npm test
 npm run build
 ```
+
+Format selected files with `npm run format -- src/path/to/file.tsx`.
 
 The included GitHub workflow performs offline validation on ordinary pushes and pull requests. The separate protected `permission-delivery` workflow invokes the shared SDK adapter for candidate registration or activation. Enable it only after committing a real `PINNED_COMMIT` lock and configuring the target, protected environments, credentials and a trusted deployment workflow. Registration does not grant roles; activation requires trusted deployment evidence and the complete producer set. See the SDK permissions README for the required target, credential, revision and operation ID. Never place credentials in this repository.
 

@@ -2,15 +2,18 @@ import {
   createHttpClient, createPublicOAuthClient, PublicOAuthError, relayPublicOAuthPopupCode,
 } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {Rbac3ApiClient} from '@stellar-enclosure/stellar-enclosure-tianquan-jianshen-react-sdk'
+import type {BackendFieldCatalog} from '@stellar-enclosure/stellar-enclosure-web-shared/permissions'
 
-type PublicEnvironment = Readonly<Record<string, string | boolean | undefined>>
+type OAuthEnvironmentKey = Extract<keyof ImportMetaEnv, `VITE_OAUTH_${string}`>
+type PublicEnvironment = Pick<ImportMetaEnv, 'BASE_URL' | OAuthEnvironmentKey>
 type Browser = Pick<Window, 'location' | 'origin' | 'history' | 'open' | 'addEventListener' | 'removeEventListener'>
 
 const registrationId = 'react-admin'
+const fieldCatalogPath = '/api/v1/authorization/field-catalog'
 
 export const createApplicationAuthorization = (env: PublicEnvironment, embedded: boolean,
   browser: Browser = window, fetcher?: typeof fetch) => {
-  const required = (key: string) => {
+  const required = (key: keyof PublicEnvironment) => {
     const value = env[key]
     if (typeof value !== 'string' || value.length === 0) throw new PublicOAuthError('INVALID_CONFIGURATION')
     return value
@@ -84,6 +87,8 @@ export const createApplicationAuthorization = (env: PublicEnvironment, embedded:
     api,
     context: authority.context,
     authorizationClient: new Rbac3ApiClient({transport: api}),
+    getFieldCatalog: async (query: URLSearchParams, signal: AbortSignal) =>
+      readAuthorizationEnvelope<BackendFieldCatalog>(await api.request<unknown>(`${fieldCatalogPath}?${query}`, {signal})),
     identity: () => client.identity(registrationId),
     publicHomeUrl: webOrigin + base,
     standaloneUrl: embedded ? webOrigin + base : undefined,

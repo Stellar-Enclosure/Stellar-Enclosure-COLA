@@ -1,11 +1,12 @@
 import {StrictMode} from 'react'
 import {createRoot, type Root} from 'react-dom/client'
 import 'antd/dist/reset.css'
-import {AdminThemeProvider, I18nProvider, initI18n, injectTokens} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {AdminThemeProvider, I18nProvider, injectTokens} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {App} from './app/App'
+import {initApplicationI18n} from './app/i18n'
 
 injectTokens()
-initI18n({defaultNS: 'common', resources: {'zh-CN': {}}})
+void initApplicationI18n()
 
 interface EmbeddedWindow extends Window {
   __POWERED_BY_WUJIE__?: boolean
