@@ -10,9 +10,9 @@ public interface GradeDomainService {
 
     Optional<Grade> findById(Long gradeId);
 
-    Optional<Grade> findByCode( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull GradeCode code);
+    Optional<Grade> findByCode(GradeCode code);
 
-    boolean existsByCode( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull GradeCode code);
+    boolean existsByCode(GradeCode code);
 
-    Grade save( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Grade grade);
+    Grade save(Grade grade);
 }

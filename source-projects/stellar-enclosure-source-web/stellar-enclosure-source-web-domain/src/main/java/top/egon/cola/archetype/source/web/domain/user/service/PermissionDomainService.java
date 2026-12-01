@@ -9,11 +9,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PermissionDomainService {
-    void grant( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull RolePermissionAggregate aggregate, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Permission permission);
+    void grant(RolePermissionAggregate aggregate, Permission permission);
 
-    Optional<Permission> findByCode( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull PermissionCode code);
+    Optional<Permission> findByCode(PermissionCode code);
 
-    List<Permission> findByUserId( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull UserId userId);
+    List<Permission> findByUserId(UserId userId);
 
-    Permission save( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Permission permission);
+    Permission save(Permission permission);
 }

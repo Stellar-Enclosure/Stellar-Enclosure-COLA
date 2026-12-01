@@ -6,16 +6,17 @@
 
 ## Maven Profiles and External Launch Arguments
 
-Use one environment profile at a time: `dev`, `test`, or `prod`; omitted profiles use
-`dev` defaults. These profiles configure application startup, while Surefire keeps
-its existing `test` profile. JVM heap sizes are examples to tune for the deployment.
+Choose one environment profile from `dev`, `test` and `prod`. Maven defaults to `dev`.
+The local `spring-boot:run` command below sets `ORGANIZATION_RABBIT_ENABLED=false` for development without a broker.
+For development with RabbitMQ delivery, run with `-Drun.profile=dev,readwrite,outbox` and supply the PostgreSQL primary and replica pairs, the Outbox schemas and the RabbitMQ settings.
+Surefire uses `test`. Tune the JVM heap sizes for the deployment.
 
 From the project root (install sibling modules first for a multi-module project):
 
 ```bash
 mvn install
-mvn -pl stellar-enclosure-source-web-starter -Pdev spring-boot:run
-mvn -Pprod -Drun.jvm-args="-Xms1g -Xmx2g" \
+ORGANIZATION_RABBIT_ENABLED=false mvn -pl stellar-enclosure-source-web-starter -Pdev spring-boot:run
+mvn -Pprod -Drun.profile=prod,readwrite,outbox -Drun.jvm-args="-Xms1g -Xmx2g" \
   -Drun.server-port=8080 \
   -Drun.config-location=file:/etc/myapp/override.yml package
 ```
@@ -138,7 +139,7 @@ The complete `teaching` vertical creates and queries grades and school classes, 
 
 ## Runtime Profiles and Integrations
 
-`dev` is the default profile for workstation development and `feature/*` branch verification. It uses the environment-backed PostgreSQL, Redis, RabbitMQ, and COLA RPC integrations.
+`dev` is the default profile for workstation development and `feature/*` branch verification. It uses environment-backed PostgreSQL, Redis and COLA RPC integrations. RabbitMQ is enabled by default and uses the `dev,readwrite,outbox` profile combination.
 
 `test` is selected automatically by Maven tests and is used by the `dev`, `release/*`, and `hotfix/*` validation pipelines. It uses H2 in PostgreSQL compatibility mode, in-memory cache/idempotency adapters, a local event publisher, a deterministic Evaluation query stub, disabled RabbitMQ and external Tianshu connections, and disabled COLA RPC provider/consumer and registry.
 
@@ -154,7 +155,9 @@ The complete `teaching` vertical creates and queries grades and school classes, 
 
 When included, the Evaluation query client is an unused integration foundation; no current Application use case calls it.
 
-RabbitMQ command retries use three total attempts with bounded backoff and dead-letter queues. Domain events publish after commit. This example reports exhausted event publication but does not claim transactional-outbox delivery.
+RabbitMQ command retries use three total attempts with bounded backoff and dead-letter queues. Outbound domain events are enqueued in their business transaction and delivered by the Outbox component after commit.
+
+The central `stellar-enclosure-archetypes-parent` defines `stellar-enclosure.outbox.version`. The Web project POM selects that version for the Outbox starter in dependency management, and Infrastructure declares the dependency.
 
 ## Error Contract
 
@@ -188,11 +191,15 @@ This archetype uses MyBatis-Plus 3.5.16. Business service ports retain domain se
 
 mix64-v1 is fixed. T/B are powers of two up to 1024, with product at most 4096. Balanced databases also require a balanced slot map and tenant workload. There is no automatic redistribution. Query fanout is bounded; commands require exact keys. Changing topology requires matching DDL and a deliberate data migration/rebuild; the test example is not a drop-in production schema.
 
-The MP-SDJ starter owns datasource/topology setup and contributes the managed `EgonColaPostgreDdlRunner` bean. Called with explicit targets it applies `db/egon-mp/V20260913_001__initialize_repository_schema.sql` to physical PRIMARY schemas from `repository-manifest.json`: empty schemas initialize once, managed schemas verify checksums, prefix and route fingerprint, and non-empty unmanaged schemas fail with REBUILD_REQUIRED. Startup migration is disabled by default. With the `readwrite` profile, `EGON_MP_AUTO_MIGRATE=true` opts in to the three configured physical primary targets and all versions in the manifest; startup validates routed tables and waits for replica WAL replay. The new alignment version renames only empty legacy `_0/_1` shard tables to `_t0/_t1`; it fails on populated shards. Existing managed schemas with a different route fingerprint require a separately planned migration and are not adopted automatically. The archived `db/migration/sharding/**` `B*`/`V*` scripts remain unchanged and are no longer the runtime entry point.
+The MP-SDJ starter owns datasource and topology setup and supplies the managed `EgonColaPostgreDdlRunner` bean. It applies `repository-manifest.json` to explicit physical PRIMARY schemas. It initializes empty schemas, verifies checksums, script prefixes and route fingerprints for managed schemas, and returns `REBUILD_REQUIRED` for non-empty unmanaged schemas. Startup migration is disabled by default. To apply the full manifest through `V20261201_002`, activate `readwrite,outbox` and set `EGON_MP_AUTO_MIGRATE=true`. The runner applies the Outbox and business manifests on each of the three primaries. Startup then validates routed tables and waits for replica WAL replay. The alignment migration renames empty legacy `_0/_1` shard tables to `_t0/_t1` and fails on populated shards. Follow the route-fingerprint check below before upgrading an existing deployment. Historical `db/migration/sharding/**` scripts are retained as archives.
 
 PostgreSQL owns replication. With the `readwrite` profile, ordinary business reads, including reads in a transaction, go to ROUND_ROBIN replicas; writes go to the corresponding primary. Business locking reads and force-primary hints are rejected. Replica lag can make reads stale, including immediately after a write. Cross-group LOCAL writes are rejected and mark rollback-only. No replica provisioning or promotion is implemented.
 
-Activate the environment profile followed by `readwrite` (for example `SPRING_PROFILES_ACTIVE=prod,readwrite`), and provide the three existing primary URLs plus `ORGANIZATION_SHARDING_MASTER_DATA_REPLICA_URL`, `ORGANIZATION_SHARDING_SHARD_0_REPLICA_URL` and `ORGANIZATION_SHARDING_SHARD_1_REPLICA_URL`. Optional `ORGANIZATION_SHARDING_REPLICA_USERNAME` and `ORGANIZATION_SHARDING_REPLICA_PASSWORD` override the shared credentials. Each URL must identify the real replica of its group; switching the mode variable alone does not supply these data sources. Plan and validate any change of topology or historical route fingerprint before migrating existing data.
+When using the `readwrite` profile, provide the three primary URLs plus `ORGANIZATION_SHARDING_MASTER_DATA_REPLICA_URL`, `ORGANIZATION_SHARDING_SHARD_0_REPLICA_URL` and `ORGANIZATION_SHARDING_SHARD_1_REPLICA_URL`. Optional `ORGANIZATION_SHARDING_REPLICA_USERNAME` and `ORGANIZATION_SHARDING_REPLICA_PASSWORD` override the shared credentials. Each URL must point to the replica of its corresponding group. Plan and validate any change of topology or historical route fingerprint before migrating existing data.
+
+With `organization.integrations.rabbit.enabled=true`, add the `outbox` profile after `readwrite`. For a standalone launch use `SPRING_PROFILES_ACTIVE=prod,readwrite,outbox`. For `launch.args`, use Maven `-Drun.profile=prod,readwrite,outbox` when packaging. Provision an empty `egon_outbox` schema on all three primaries before startup and grant the migration account its required DDL permissions. The managed runner applies the component's `db/egon-outbox-mp/manifest.json` before the business-schema migration on each primary. `V20261201_002` requires the component message table and aborts if it is missing. Set `EGON_MP_AUTO_MIGRATE=true` for the forward migration and verify the earlier business route fingerprint matches the same readwrite topology without the four technical routes. After migration, keep both profiles active when temporarily disabling RabbitMQ so the database route fingerprint stays valid.
+
+Rabbit sends start after a durable enqueue on the business transaction. Exchange, routing key and payload retain the existing contract. Broker acknowledgement can still be lost and delivery can repeat.
 
 Managed runtimes acquire their Snowflake lease in Redis Cluster using the approved `EGON_ID_REDIS_ENV` and `EGON_ID_REDIS_APP`. Profiles retain matching MP keys, diagnostics are dev-only and the raw recorder logger is OFF. Dynamic table names require explicit mappings. MybatisBatch runs inside the caller's transaction.
 

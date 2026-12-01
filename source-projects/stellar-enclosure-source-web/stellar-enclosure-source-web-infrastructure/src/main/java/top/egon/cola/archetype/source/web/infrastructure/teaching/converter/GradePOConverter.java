@@ -10,11 +10,10 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface GradePOConverter extends BaseConverter<Grade, GradePO> {
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", expression = "java(grade.id())")
     @Mapping(target = "code", expression = "java(grade.code().value())")
     @Mapping(target = "name", expression = "java(grade.name())")
-    @Mapping(target = "status", expression = "java(grade.status().name())")
+    @Mapping(target = "status", expression = "java(grade.status().getExternalCode())")
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
@@ -32,7 +31,7 @@ public interface GradePOConverter extends BaseConverter<Grade, GradePO> {
     @Named("restoreDomain")
     default Grade restoreDomain(GradePO target) {
         return new Grade(target.getId(), GradeCode.create(target.getCode()), target.getName(),
-                GradeStatus.valueOf(target.getStatus()));
+                GradeStatus.fromExternalCode(target.getStatus()));
     }
 
     default GradePO toPO(Grade grade) {

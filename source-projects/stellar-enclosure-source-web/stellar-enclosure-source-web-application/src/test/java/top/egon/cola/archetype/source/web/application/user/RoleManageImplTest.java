@@ -4,7 +4,6 @@ import top.egon.cola.archetype.source.web.application.context.OrganizationReques
 import top.egon.cola.archetype.source.web.application.context.OrganizationRequestContextHolder;
 import top.egon.cola.archetype.source.web.application.user.pojo.command.AssignRoleCommand;
 import top.egon.cola.archetype.source.web.application.user.manage.impl.RoleManageImpl;
-import top.egon.cola.archetype.source.web.application.user.validators.UserApplicationValidator;
 import top.egon.cola.archetype.source.web.domain.service.CommandIdempotencyService;
 import top.egon.cola.archetype.source.web.domain.service.OrganizationEventService;
 import top.egon.cola.archetype.source.web.domain.user.entities.Role;
@@ -30,16 +29,9 @@ import java.util.Set;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mapstruct.factory.Mappers;
-import top.egon.cola.component.common.core.validation.ValidationUtils;
 
 @ExtendWith(MockitoExtension.class)
 class RoleManageImplTest {
-    @Mock ValidationUtils validationUtils;
-
-    private UserApplicationValidator userValidator() {
-        return new UserApplicationValidator(validationUtils);
-    }
-
     @BeforeAll
     static void bindTheProcessWideEngine() {
         SnowflakeIdGenerator.initialize(0L, Duration.ofMillis(5));
@@ -60,7 +52,7 @@ class RoleManageImplTest {
         when(userDomainService.findById(new UserId(1001L))).thenReturn(Optional.of(user));
         when(userDomainService.findRoleByCode(new RoleCode("STUDENT"))).thenReturn(Optional.of(role));
         when(idempotency.claim("assign-role", "req-role")).thenReturn(true);
-        RoleManageImpl manage = new RoleManageImpl(userDomainService, userValidator(), idempotency, eventPublisher);
+        RoleManageImpl manage = new RoleManageImpl(userDomainService, idempotency, eventPublisher);
 
         manage.assignRole(new AssignRoleCommand("req-role", 1001L, "student"));
 

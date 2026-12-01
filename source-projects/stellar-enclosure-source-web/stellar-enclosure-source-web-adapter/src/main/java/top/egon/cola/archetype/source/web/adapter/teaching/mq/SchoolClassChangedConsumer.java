@@ -4,10 +4,12 @@ import top.egon.cola.archetype.source.web.adapter.teaching.pojo.dto.CreateSchool
 import top.egon.cola.archetype.source.web.adapter.mq.OrganizationMessageSupport;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.command.CreateSchoolClassCommand;
 import top.egon.cola.archetype.source.web.application.teaching.manage.SchoolClassManage;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Qualifier;
 
@@ -22,7 +24,7 @@ public class SchoolClassChangedConsumer {
     @RabbitListener(
             queues = "student.organization.school-class.create.v1",
             autoStartup = "${organization.integrations.rabbit.enabled:false}")
-    public void consume(CreateSchoolClassMessage message) {
+    public void consume(@Payload @Valid CreateSchoolClassMessage message) {
         OrganizationMessageSupport.consume(() -> schoolClassManage.createSchoolClass(
                 new CreateSchoolClassCommand(message.requestId(), message.name(), message.gradeCode())));
     }

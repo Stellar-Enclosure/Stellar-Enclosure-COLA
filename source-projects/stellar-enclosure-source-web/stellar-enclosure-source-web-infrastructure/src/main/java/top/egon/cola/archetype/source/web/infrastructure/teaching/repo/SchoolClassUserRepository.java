@@ -33,7 +33,6 @@ public class SchoolClassUserRepository extends EgonColaRepository<SchoolClassUse
     @Qualifier("schoolClassUserDAO")
     private final SchoolClassUserDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     public List<SchoolClassUserPO> selectByGradeIdAndSchoolClassId(@Positive Long gradeId, @Positive Long schoolClassId) {

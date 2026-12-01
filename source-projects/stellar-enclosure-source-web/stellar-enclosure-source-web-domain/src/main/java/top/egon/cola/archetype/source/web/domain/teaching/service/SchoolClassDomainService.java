@@ -9,19 +9,19 @@ import top.egon.cola.archetype.source.web.domain.user.vos.UserId;
 import java.util.Optional;
 
 public interface SchoolClassDomainService {
-    SchoolClass create( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull SchoolClassId schoolClassId, String name, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Grade grade);
+    SchoolClass create(SchoolClassId schoolClassId, String name, Grade grade);
 
-    Optional<Grade> findGradeByCode( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull GradeCode code);
+    Optional<Grade> findGradeByCode(GradeCode code);
 
-    Optional<SchoolClass> findByGradeIdAndId(Long gradeId, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull SchoolClassId schoolClassId);
+    Optional<SchoolClass> findByGradeIdAndId(Long gradeId, SchoolClassId schoolClassId);
 
     boolean existsByGradeIdAndNameIgnoreCase(Long gradeId, String name);
 
-    SchoolClass save( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull SchoolClass schoolClass);
+    SchoolClass save(SchoolClass schoolClass);
 
-    void addUser(Long gradeId, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull SchoolClassId schoolClassId, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull UserId userId);
+    void addUser(Long gradeId, SchoolClassId schoolClassId, UserId userId);
 
-    boolean hasUser(Long gradeId, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull SchoolClassId schoolClassId, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull UserId userId);
+    boolean hasUser(Long gradeId, SchoolClassId schoolClassId, UserId userId);
 
-    SchoolClass assignUser( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull SchoolClass schoolClass, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull UserId userId);
+    SchoolClass assignUser(SchoolClass schoolClass, UserId userId);
 }

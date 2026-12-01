@@ -5,14 +5,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.user.manage.UserManage;
 import top.egon.cola.archetype.source.web.application.user.pojo.command.CreateUserCommand;
 import top.egon.cola.archetype.source.web.application.user.pojo.convertor.UserConverter;
 import top.egon.cola.archetype.source.web.application.user.pojo.query.UserDetailQuery;
 import top.egon.cola.archetype.source.web.application.user.pojo.result.UserDetailResult;
-import top.egon.cola.archetype.source.web.application.user.validators.UserApplicationValidator;
 import top.egon.cola.archetype.source.web.domain.service.CommandIdempotencyService;
 import top.egon.cola.archetype.source.web.domain.service.OrganizationEventService;
 import top.egon.cola.archetype.source.web.domain.user.entities.User;
@@ -22,7 +19,6 @@ import top.egon.cola.archetype.source.web.application.user.executor.query.UserDe
 
 /** User use cases; caching and transport stay inside the domain service implementations. */
 @Service("userManage")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class UserManageImpl implements UserManage {
@@ -34,16 +30,14 @@ public class UserManageImpl implements UserManage {
     private final UserDetailQueryExe userDetailQueryExe;
 
     public UserManageImpl(UserDomainService userDomainService,
-            UserApplicationValidator validator,
             UserConverter converter,
             CommandIdempotencyService idempotency,
             OrganizationEventService eventService) {
-        this(new CreateUserCmdExe(userDomainService, validator, converter, idempotency, eventService),
+        this(new CreateUserCmdExe(userDomainService, converter, idempotency, eventService),
                 new UserDetailQueryExe(userDomainService, converter));
     }
 
     @Override
-    @Transactional
     public UserDetailResult createUser(CreateUserCommand command) {
         return createUserCmdExe.execute(command);
     }

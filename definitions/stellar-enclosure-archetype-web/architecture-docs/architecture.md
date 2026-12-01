@@ -1,6 +1,6 @@
 # web 脚手架架构
 
-更新：2026-10-27。以 `stellar-enclosure-source-web` 的 POM、Java 和架构测试为事实来源。Organization HTTP/GraphQL/MQ；Web 使用自有 Organization Facade 和外部 Evaluation Facade。
+更新：2026-12-01。以 `stellar-enclosure-source-web` 的 POM、Java 和架构测试为事实来源。Organization HTTP/GraphQL/MQ；Web 使用自有 Organization Facade 和外部 Evaluation Facade。
 
 ## 项目与模块
 
@@ -48,7 +48,7 @@ starter
 
 Domain 持有业务对象、规则和服务端口；Application 编排用例和事务；Infrastructure 实现领域端口并拥有 PO、Mapper/XML、Repository、缓存、MQ 与外部 client；Adapter 处理协议、校验和转换；starter/start 只装配。业务代码按领域优先放置，如 `infrastructure/user/dao`、`infrastructure/user/po`、`infrastructure/user/converter`、`infrastructure/user/repo`，这些技术目录平级。
 
-Domain service 不继承技术 CRUD 接口，Infrastructure 不反向依赖 Application。Facade 是当前项目自己的协议叶子；对端契约通过发布工件消费，不复制一份对端 Proto。Native/Open 保持各自当前 POM 中的平台或公共栈协议依赖，不因其他模板存在某项依赖就引入。
+Domain service 不继承技术 CRUD 接口，Infrastructure 不反向依赖 Application。Facade 是当前项目自己的协议叶子；对端契约通过发布工件消费，不复制一份对端 Proto。协议依赖以当前 POM 的实际边界为准。
 
 ## 持久化与数据库
 
@@ -56,31 +56,37 @@ Domain service 不继承技术 CRUD 接口，Infrastructure 不反向依赖 Appl
 
 组件统一管理数据源/拓扑与 `EgonColaPostgreDdlRunner` 受管 DDL，使用 `db/egon-mp` 与 `repository-manifest.json`，仅对物理 PRIMARY 执行初始化/检查。空库初始化；受管库核对 checksum、前缀和路由指纹；非空未受管库报 REBUILD_REQUIRED。旧 B/V/manual SQL 是档案，不是运行入口。`spring.sql.init.mode=never` 不会禁用该组件 runner。
 
-保留当前 Snowflake Long ID、租户路由、version 和 `LocalDateTime deletedAt`；NULL 表示有效。业务唯一键必须组合业务列与 deleted_at，租户业务键还需 tenant_id。普通含 NULL 的联合唯一键无法单独保证有效行唯一，需验证数据库 NULLS NOT DISTINCT 能力或联合键 + 有效行部分唯一索引。检查旧业务列单独唯一约束、删除后重建、重复删除时间戳、恢复、并发和分片语义。当前 SQL 尚需逐表核对；本次文档修订不改旧 migration 或 checksum。
+应用截至 `V20261201_002` 的完整业务 manifest 时，同时启用 `readwrite,outbox` 并设置 `EGON_MP_AUTO_MIGRATE=true`。受管 runner 在每个物理主库先应用组件 manifest，再执行业务 schema 迁移；组件消息表缺失时，`V20261201_002` 会中止。
+
+保留当前 Snowflake Long ID、租户路由、version 和 `LocalDateTime deletedAt`；NULL 表示有效。业务唯一键必须组合业务列与 deleted_at，租户业务键还需 tenant_id。普通含 NULL 的联合唯一键无法单独保证有效行唯一，需验证数据库 NULLS NOT DISTINCT 能力或联合键 + 有效行部分唯一索引。检查旧业务列单独唯一约束、删除后重建、重复删除时间戳、恢复、并发和分片语义。本次通过下一版本 `V20261201_001` SQL 补齐租户/业务列/deleted_at 联合键，保留有效行部分唯一索引处理 NULL；旧 migration 和原有 checksum 不变。真实 PostgreSQL 升级及历史数据冲突仍需独立验收。
 
 ## Java 对象与校验
 
-普通 POJO/实体用 class；只有不可变值对象可用 record，且集合/元素仍需不可变。class 通用注解为 @Data、@NoArgsConstructor、@AllArgsConstructor、@Accessors(chain = true)。普通构造目标用 @Builder；需要构建父类字段时用 @SuperBuilder 并检查整条父类链，两者不能混用。父类状态参与相等性时用 @EqualsAndHashCode(callSuper = true)，直接 Object 子类不能强用。核对全参目标和零字段重复构造器，不为注解添加无意义继承。
+领域实体和可变业务对象使用 class；已有不可变 DTO/Command/Query/Result 的 record 不做批量改造，集合/元素必须保持不可变。class 通用注解为 @Data、@NoArgsConstructor、@AllArgsConstructor、@Accessors(chain = true)。普通构造目标用 @Builder；需要构建父类字段时用 @SuperBuilder 并检查整条父类链，两者不能混用。父类状态参与相等性时用 @EqualsAndHashCode(callSuper = true)，直接 Object 子类不能强用。核对全参目标和零字段重复构造器，不为注解添加无意义继承。
 
-持久化枚举用 @EnumValue，前端编码用 @JsonValue，按当前 EgonEnum 和 Jackson 契约处理未知值。转换复用 MapStruct/MapStructPlus 和 BaseConverter。校验基于原生/自定义 @Constraint、ConstraintValidator、@Valid、@Validated、分组与级联；ValidationUtils 只作通用手工触发，不能集中承载全部业务校验。
+Domain 枚举保持零框架依赖，显式稳定业务码由持久化/协议边界转换，禁止以 .name() 或 ordinal 充当存储契约。@EnumValue 和 @JsonValue 仅可用于边界专属类型，不能加到 Domain 枚举。转换复用 MapStruct/MapStructPlus 和 BaseConverter，保留现有 convertor/converter 包名。Bean Validation 仅在选定入口执行一次，内部方法信任已验证契约；领域状态不变量由领域规则负责。@Qualifier 仅用于多实现消歧或显式锁定 Bean，不强制无歧义依赖硬编码 Bean 名。
 
 ## CQERS 执行层
 
 Application 保留 Manage 作为入口，每个 Command、Query 和本服务消费的业务 Event 分别交给
 `application/<业务域>/executor/command` 下的 `XxxCmdExe`、`executor/query` 下的 `XxxQueryExe`、
 `executor/event` 下的 `XxxEventExe`。Query 保持只读；EventExe 负责消费后的业务处理，出站发布通过
-Domain 端口进入 Infrastructure 的 MQ/Outbox 实现。事务、幂等和失败处理沿用用例及传输契约；
+Domain 端口进入 Infrastructure 的 MQ/Outbox 实现。写事务收敛到 CmdExe，不在 ManageImpl/DomainServiceImpl 叠加；外部 HTTP/RPC 调用必须在数据库事务外。幂等和失败处理沿用用例及传输契约；
 仅发布的事件和 SSE 流不需要空的消费执行器。
 
 ## CQE 与组件复用
 
-Command 是状态变更意图，Query 是无业务副作用读取，Event 是已经发生的事实。Event 必须经过 `stellar-enclosure-component-transactional-outbox-starter` 或实际 MQ 中间件。Outbox 的 `TransactionalOutbox.enqueue(OutboxMessage)` 需要与业务事务正确绑定；直接 MQ 必须说明确认、失败重试/恢复和双写窗口。只有本地监听、异步回调或日志不算投递。afterCommit 实际调用 MQ 不能宣称原子投递或 exactly-once。
+Web 的六个写 `CmdExe` 在数据库写入之后、事务返回之前调用 `OrganizationEventService`。Infrastructure 依赖 `stellar-enclosure-component-transactional-outbox-starter`，用同一数据源和事务管理器同步执行 `TransactionalOutbox.enqueue(OutboxMessage)`。入队失败随用例回滚。组件提交后唤醒投递，持久记录由组件重试。`OrganizationRabbitDeliveryHandler` 复用原生 Rabbit 确认和退回处理，并记录投递失败日志及 `organization.event.publish.failures`。
+
+中央父 POM `stellar-enclosure-archetypes-parent` 定义 `stellar-enclosure.outbox.version`，Web 项目 POM 在依赖管理中为 Outbox Starter 显式选择该版本，Infrastructure 继承版本并声明依赖。
+
+启用 `organization.integrations.rabbit.enabled` 时按环境、`readwrite`、`outbox` 顺序加载 profile。部署前在三个 PostgreSQL 主库创建空的 `egon_outbox` schema。组件原生 manifest 管理表、索引和本 schema 的 `ddl_history`。三个技术表使用 `TECHNICAL_GROUP`，业务写路由固定事务组，Outbox 写到同组。已迁移环境临时关闭 RabbitMQ 时保留 `readwrite,outbox` 以维持路由指纹。关闭投递后，本地记录仅用于观察。真实 PostgreSQL、复制与 RabbitMQ 端到端仍需部署验收。
 
 事件契约明确 eventId、业务标识、schema version、路由、消费校验/幂等及重试/死信。复用 stellar-enclosure-components 现有 Common、ID、MP、缓存、线程池、协议和观测能力；先列候选 API 与缺口，再决定是否新增实现。纯领域/协议模块不引入无关运行依赖。
 
 ## 验证边界
 
-当前模块 POM、架构测试与 packaging verifier 共同限定结构。现有旧 Builder/record 和业务唯一约束不能被描述成已满足新规范；后续改代码时逐个核对。源码、H2 和进程内 RPC 测试不证明真实 PostgreSQL/ShardingSphere、MQ、注册中心、TLS 或跨进程验收。生成检查只证明包装确定性，不自动启动项目、数据库或容器。
+当前模块 POM、架构测试与 packaging verifier 共同限定结构。本次已对齐继承 EgonModel 的 PO 构建与相等性、可变领域实体及向前唯一键迁移；未修改的历史载体不做机械迁移。源码、H2 和进程内 RPC 测试不证明真实 PostgreSQL/ShardingSphere、MQ、注册中心、TLS 或跨进程验收。生成检查只证明包装确定性，不自动启动项目、数据库或容器。
 
 ## 分布式 DDL 管理约束
 

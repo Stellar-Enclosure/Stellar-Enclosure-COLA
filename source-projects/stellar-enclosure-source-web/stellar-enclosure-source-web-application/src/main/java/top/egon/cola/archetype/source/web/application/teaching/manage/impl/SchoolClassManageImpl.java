@@ -5,8 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.teaching.manage.SchoolClassManage;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.command.AssignUserToClassCommand;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.command.CreateSchoolClassCommand;
@@ -24,7 +22,6 @@ import top.egon.cola.archetype.source.web.application.teaching.executor.command.
 
 /** School class and membership use cases; the compound lookup stays inside the domain service. */
 @Service("schoolClassManage")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class SchoolClassManageImpl implements SchoolClassManage {
@@ -50,7 +47,6 @@ public class SchoolClassManageImpl implements SchoolClassManage {
     }
 
     @Override
-    @Transactional
     public SchoolClassDetailResult createSchoolClass(CreateSchoolClassCommand command) {
         return createSchoolClassCmdExe.execute(command);
     }
@@ -61,7 +57,6 @@ public class SchoolClassManageImpl implements SchoolClassManage {
     }
 
     @Override
-    @Transactional
     public void assignUser(AssignUserToClassCommand command) {
         assignUserToClassCmdExe.execute(command);
     }

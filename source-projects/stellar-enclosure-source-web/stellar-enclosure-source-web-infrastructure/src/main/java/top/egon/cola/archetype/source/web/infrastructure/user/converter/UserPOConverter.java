@@ -13,11 +13,10 @@ import java.util.List;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface UserPOConverter extends BaseConverter<User, UserPO> {
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", expression = "java(user.id().value())")
     @Mapping(target = "name", expression = "java(user.name())")
     @Mapping(target = "email", expression = "java(user.email())")
-    @Mapping(target = "status", expression = "java(user.status().name())")
+    @Mapping(target = "status", expression = "java(user.status().getExternalCode())")
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
@@ -39,7 +38,7 @@ public interface UserPOConverter extends BaseConverter<User, UserPO> {
 
     default User toEntity(UserPO target, List<RoleCode> roleCodes) {
         return User.restore(new UserId(target.getId()), target.getName(), target.getEmail(),
-                UserStatus.valueOf(target.getStatus()), roleCodes);
+                UserStatus.fromExternalCode(target.getStatus()), roleCodes);
     }
 
     default UserPO toPO(User user) {

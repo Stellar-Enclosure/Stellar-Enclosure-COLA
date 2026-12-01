@@ -13,11 +13,10 @@ import java.util.List;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface RolePOConverter extends BaseConverter<Role, RolePO> {
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", expression = "java(role.id())")
     @Mapping(target = "code", expression = "java(role.code().value())")
     @Mapping(target = "name", expression = "java(role.name())")
-    @Mapping(target = "status", expression = "java(role.status().name())")
+    @Mapping(target = "status", expression = "java(role.status().getExternalCode())")
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
@@ -39,7 +38,7 @@ public interface RolePOConverter extends BaseConverter<Role, RolePO> {
 
     default Role toEntity(RolePO target, List<PermissionCode> permissionCodes) {
         return new Role(target.getId(), new RoleCode(target.getCode()), target.getName(),
-                RoleStatus.valueOf(target.getStatus()), permissionCodes);
+                RoleStatus.fromExternalCode(target.getStatus()), permissionCodes);
     }
 
     default RolePO toPO(Role role) {

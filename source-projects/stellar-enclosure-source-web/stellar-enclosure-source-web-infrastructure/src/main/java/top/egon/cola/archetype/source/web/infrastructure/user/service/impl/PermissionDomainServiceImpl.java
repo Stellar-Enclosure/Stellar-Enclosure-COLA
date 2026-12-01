@@ -17,14 +17,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
 @Slf4j
-@Validated
 @Service("permissionDomainService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class PermissionDomainServiceImpl
@@ -66,7 +63,6 @@ public class PermissionDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Permission save(Permission permission) {
         PermissionPO po = converter.toTarget(permission);
         PermissionPO existing = permissionRepository.getById(po.getId());

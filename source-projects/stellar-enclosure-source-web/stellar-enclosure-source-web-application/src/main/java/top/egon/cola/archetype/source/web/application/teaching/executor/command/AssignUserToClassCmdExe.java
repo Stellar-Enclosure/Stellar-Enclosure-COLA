@@ -6,9 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.support.IdempotentCommand;
-import top.egon.cola.archetype.source.web.application.support.OrganizationTransactionHooks;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.command.AssignUserToClassCommand;
 import top.egon.cola.archetype.source.web.common.enums.OrganizationFailureType;
 import top.egon.cola.archetype.source.web.common.exception.OrganizationApplicationException;
@@ -27,7 +25,6 @@ import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 import java.time.Instant;
 
 @Service("assignUserToClassCmdExe")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class AssignUserToClassCmdExe {
@@ -64,10 +61,10 @@ public class AssignUserToClassCmdExe {
                 throw conflict("user already assigned to school class");
             }
             schoolClassDomainService.addUser(command.gradeId(), classId, memberId);
-            OrganizationTransactionHooks.afterCommit(() -> eventService.publish(
+            eventService.publish(
                     new SchoolClassMembershipChangedEvent(
                             Long.toString(SnowflakeIdGenerator.nextLongId()),
-                            classId.value(), Instant.now(), memberId.value(), "ASSIGNED")));
+                            classId.value(), Instant.now(), memberId.value(), "ASSIGNED"));
         });
     }
 

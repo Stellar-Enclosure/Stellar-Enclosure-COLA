@@ -5,10 +5,25 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.rabbit.annotation.RabbitListenerConfigurer;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import top.egon.cola.archetype.source.web.infrastructure.mq.MqRouteEnum;
+import top.egon.cola.archetype.source.web.infrastructure.mq.OrganizationEventMessage;
+import top.egon.cola.archetype.source.web.infrastructure.mq.OrganizationRabbitDeliveryHandler;
+import top.egon.cola.component.outbox.autoconfigure.TransactionalOutboxProperties;
+import top.egon.cola.component.outbox.common.exception.OutboxValidationException;
+import top.egon.cola.component.outbox.delivery.rabbitmq.RabbitDeliveryTarget;
+import top.egon.cola.component.outbox.delivery.rabbitmq.RabbitDestinationResolver;
+import top.egon.cola.component.outbox.delivery.rabbitmq.RabbitMessagePublisher;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Declares the topology straight from the closed route table, so exchange, queue and dead-letter
@@ -17,6 +32,39 @@ import top.egon.cola.archetype.source.web.infrastructure.mq.MqRouteEnum;
 @Configuration("organizationRabbitConfig")
 @ConditionalOnProperty(prefix = "organization.integrations.rabbit", name = "enabled", havingValue = "true")
 public class OrganizationRabbitConfig {
+
+    @Bean
+    RabbitListenerConfigurer organizationRabbitValidation(LocalValidatorFactoryBean validator) {
+        return registrar -> registrar.setValidator(validator);
+    }
+
+    @Bean
+    MessageConverter organizationRabbitMessageConverter() {
+        return new JacksonJsonMessageConverter(OrganizationEventMessage.class.getPackageName());
+    }
+
+    @Bean
+    public RabbitDestinationResolver organizationOutboxDestinations(TransactionalOutboxProperties properties) {
+        var confirmTimeout = properties.getRabbitmq().getConfirmTimeout();
+        var targets = Arrays.stream(MqRouteEnum.values())
+                .filter(route -> route.getEventType() != null)
+                .collect(Collectors.toUnmodifiableMap(MqRouteEnum::getEventType, route -> new RabbitDeliveryTarget(
+                        route.getExchange(), route.getRoutingKey(), true, confirmTimeout,
+                        Map.of("__TypeId__", OrganizationEventMessage.class.getName()))));
+        return destination -> {
+            RabbitDeliveryTarget target = targets.get(destination);
+            if (target == null) {
+                throw new OutboxValidationException("Unknown Organization event destination: " + destination);
+            }
+            return target;
+        };
+    }
+
+    @Bean
+    OrganizationRabbitDeliveryHandler organizationRabbitDeliveryHandler(
+            RabbitDestinationResolver destinations, RabbitMessagePublisher publisher) {
+        return new OrganizationRabbitDeliveryHandler(destinations, publisher);
+    }
 
     @Bean public TopicExchange commandExchange() {
         return exchange(MqRouteEnum.COMMAND_EXCHANGE);

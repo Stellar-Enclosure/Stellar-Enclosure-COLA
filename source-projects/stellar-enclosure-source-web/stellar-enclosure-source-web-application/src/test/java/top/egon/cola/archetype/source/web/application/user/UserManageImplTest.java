@@ -5,7 +5,8 @@ import top.egon.cola.archetype.source.web.application.context.OrganizationReques
 import top.egon.cola.archetype.source.web.application.user.pojo.convertor.UserConverter;
 import top.egon.cola.archetype.source.web.application.user.pojo.command.CreateUserCommand;
 import top.egon.cola.archetype.source.web.application.user.manage.impl.UserManageImpl;
-import top.egon.cola.archetype.source.web.application.user.validators.UserApplicationValidator;
+import top.egon.cola.archetype.source.web.common.enums.OrganizationFailureType;
+import top.egon.cola.archetype.source.web.common.exception.OrganizationApplicationException;
 import top.egon.cola.archetype.source.web.domain.service.CommandIdempotencyService;
 import top.egon.cola.archetype.source.web.domain.service.OrganizationEventService;
 import top.egon.cola.archetype.source.web.domain.user.entities.User;
@@ -24,21 +25,19 @@ import java.time.Duration;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import org.mapstruct.factory.Mappers;
-import top.egon.cola.component.common.core.validation.ValidationUtils;
 
 @ExtendWith(MockitoExtension.class)
 class UserManageImplTest {
-    @Mock ValidationUtils validationUtils;
-
-    private UserApplicationValidator userValidator() {
-        return new UserApplicationValidator(validationUtils);
-    }
-
     @BeforeAll
     static void bindTheProcessWideEngine() {
         SnowflakeIdGenerator.initialize(0L, Duration.ofMillis(5));
@@ -51,19 +50,40 @@ class UserManageImplTest {
     @AfterEach void clearContext() { OrganizationRequestContextHolder.clear(); }
 
     @Test
-    void createsUserThroughDomainService() {
+    void checksTheDomainEmailBeforeSaving() {
         OrganizationRequestContextHolder.set(new OrganizationRequestContext(
                 "admin-1", Set.of("ORGANIZATION_ADMIN"), "trace-1"));
         User user = new User(new UserId(2001L), "Mario", "mario@example.com", UserStatus.ACTIVE);
         when(userDomainService.existsByEmail("mario@example.com")).thenReturn(false);
-        when(userDomainService.create(any(), any(), any())).thenReturn(user);
+        when(userDomainService.create(any(UserId.class), eq("Mario"), eq("  MARIO@EXAMPLE.COM "))).thenReturn(user);
         doReturn(user).when(userDomainService).save(any(User.class));
         when(idempotency.claim("create-user", "req-1")).thenReturn(true);
-        UserManageImpl manage = new UserManageImpl(userDomainService, userValidator(),
+        UserManageImpl manage = new UserManageImpl(userDomainService,
                 Mappers.getMapper(UserConverter.class), idempotency, eventPublisher);
 
         assertEquals(2001L, manage.createUser(
-                new CreateUserCommand("req-1", "Mario", "MARIO@EXAMPLE.COM")).id());
-        verify(userDomainService).save(user);
+                new CreateUserCommand("req-1", "Mario", "  MARIO@EXAMPLE.COM ")).id());
+        var calls = inOrder(userDomainService);
+        calls.verify(userDomainService).create(any(UserId.class), eq("Mario"), eq("  MARIO@EXAMPLE.COM "));
+        calls.verify(userDomainService).existsByEmail("mario@example.com");
+        calls.verify(userDomainService).save(user);
+    }
+
+    @Test
+    void refusesAnExistingCanonicalEmailWithoutSavingOrPublishing() {
+        User candidate = new User(new UserId(2001L), "Mario", " MARIO@EXAMPLE.COM ", UserStatus.ACTIVE);
+        when(userDomainService.create(any(UserId.class), eq("Mario"), eq(" MARIO@EXAMPLE.COM "))).thenReturn(candidate);
+        when(userDomainService.existsByEmail("mario@example.com")).thenReturn(true);
+        when(idempotency.claim("create-user", "req-conflict")).thenReturn(true);
+        var manage = new UserManageImpl(userDomainService, Mappers.getMapper(UserConverter.class),
+                idempotency, eventPublisher);
+
+        var failure = assertThrows(OrganizationApplicationException.class, () -> manage.createUser(
+                new CreateUserCommand("req-conflict", "Mario", " MARIO@EXAMPLE.COM ")));
+
+        assertEquals(OrganizationFailureType.CONFLICT, failure.failureType());
+        verify(userDomainService, never()).save(any());
+        verify(idempotency).release("create-user", "req-conflict");
+        verifyNoInteractions(eventPublisher);
     }
 }

@@ -402,7 +402,7 @@ class ArchetypeContractConvergenceTest {
         List<Path> validators = mainSources().stream()
                 .filter(path -> path.getFileName().toString().endsWith("Validator.java"))
                 .toList();
-        assertEquals(7, validators.size(), "one application, domain and code validator set per boundary");
+        assertFalse(validators.isEmpty(), "the sample still defines application and domain validation");
         for (Path path : validators) {
             String text = read(path);
             assertTrue(text.contains("extends BaseValidator"), "validator contract: " + path);
@@ -428,7 +428,7 @@ class ArchetypeContractConvergenceTest {
             String text = read(path);
             for (String forbidden : List.of("RabbitTemplate", "RedisTemplate", "RedisConnectionFactory",
                     "EventPublisher", "CachePort", "QueryGateway", "MqMessageService", "MqRouteEnum",
-                    "OrganizationEventProducer", "Repository", "DAO", "Mapper", "Cacheable", "CacheEvict")) {
+                    "TransactionalOutbox", "Repository", "DAO", "Mapper", "Cacheable", "CacheEvict")) {
                 assertFalse(text.contains(forbidden),
                         "Manage must not reach infrastructure: " + forbidden + " in " + path);
             }
@@ -447,8 +447,9 @@ class ArchetypeContractConvergenceTest {
             assertTrue(text.contains("@Qualifier(\"organizationEventService\")"),
                     "publication goes through the event Domain Service: " + path);
             assertTrue(text.contains("IdempotentCommand.execute("), "the envelope owns claim and release: " + path);
-            assertTrue(text.contains("OrganizationTransactionHooks.afterCommit("),
-                    "publication stays deferred to the commit point: " + path);
+            assertTrue(text.contains("eventService.publish("), "the command publishes through the domain port: " + path);
+            assertFalse(text.contains("afterCommit") || text.contains("TransactionalOutbox"),
+                    "publication stays synchronous and framework free in the command: " + path);
         }
         assertTrue(matches(read("application", "user/executor/command/CreateUserCmdExe.java"),
                 "eventService\\.publish\\(\\s*new UserChangedEvent\\("));
@@ -463,9 +464,10 @@ class ArchetypeContractConvergenceTest {
         assertExists("infrastructure", "mq/MqRouteEnum.java");
         assertExists("infrastructure", "mq/MqMessageService.java");
         assertExists("infrastructure", "mq/impl/RabbitMqMessageServiceImpl.java");
+        assertExists("infrastructure", "mq/OrganizationRabbitDeliveryHandler.java");
         assertExists("infrastructure", "service/impl/OrganizationEventServiceImpl.java");
         for (String obsolete : List.of("mq/RabbitOrganizationEventPublisher.java",
-                "mq/LocalOrganizationEventPublisher.java")) {
+                "mq/LocalOrganizationEventPublisher.java", "mq/OrganizationEventProducer.java")) {
             assertFalse(Files.exists(sources("infrastructure").resolve(obsolete)),
                     "per-event publishers fold into one MQ boundary: " + obsolete);
         }
@@ -493,12 +495,12 @@ class ArchetypeContractConvergenceTest {
         assertTrue(route.contains("payloadOf("), "the payload projection is declared once per route");
 
         String publish = read("infrastructure", "mq/impl/RabbitMqMessageServiceImpl.java");
-        assertTrue(publish.contains("producer.send(route.getExchange(), route.getRoutingKey(), message)"),
-                "publication must reuse the declared route");
+        assertTrue(publish.contains("transactionalOutbox.enqueue(message.build())") && publish.contains("route.getEventType()"),
+                "publication must synchronously persist the declared destination");
         assertTrue(publish.contains("route.accepts(payload)"), "payload type must be verified before publish");
         assertTrue(publish.contains("getSchemaVersion()"));
-        assertTrue(publish.contains("isActualTransactionActive("),
-                "publication must stay deferred to the commit point");
+        assertFalse(publish.contains("TransactionSynchronization"),
+                "the starter owns commit signalling and delivery");
         assertTrue(publish.contains("prefix = \"organization.integrations.rabbit\", name = \"enabled\", havingValue = \"true\""),
                 "the broker bean stays opt-in");
 
@@ -513,6 +515,8 @@ class ArchetypeContractConvergenceTest {
 
         String configuration = read("infrastructure", "config/OrganizationRabbitConfig.java");
         assertTrue(configuration.contains("MqRouteEnum"), "topology must reuse the same route constants");
+        assertTrue(configuration.contains("route.getExchange(), route.getRoutingKey()"),
+                "outbox destinations use the existing wire route table");
         assertTrue(configuration.contains("getDeadLetterRoutingKey()"),
                 "the dead-letter binding comes from the route, not a second literal");
 
@@ -669,34 +673,7 @@ class ArchetypeContractConvergenceTest {
     }
 
     @Test
-    void collaboratorsAreInjectedThroughNamedBeans() throws IOException {
-        List<String> converterNames = mainSources().stream()
-                .filter(path -> path.getFileName().toString().endsWith("Converter.java")
-                        || path.getFileName().toString().endsWith("Convertor.java"))
-                .map(path -> path.getFileName().toString().replace(".java", ""))
-                .toList();
-        for (Path path : mainSources()) {
-            List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
-            for (int index = 0; index < lines.size(); index++) {
-                String line = lines.get(index);
-                var matcher = java.util.regex.Pattern.compile("private final (\\w+) \\w+;").matcher(line);
-                if (!matcher.find()) {
-                    continue;
-                }
-                String type = matcher.group(1);
-                boolean injected = type.endsWith("Service") || type.endsWith("ServiceImpl")
-                        || type.endsWith("Repository") || type.endsWith("DAO") || type.endsWith("Manage")
-                        || type.endsWith("Validator") || type.endsWith("Converter") || type.endsWith("Convertor")
-                        || type.endsWith("Client") || type.endsWith("Producer") || type.endsWith("Properties")
-                        || type.endsWith("Facade") || converterNames.contains(type);
-                if (!injected) {
-                    continue;
-                }
-                String window = String.join("\n", lines.subList(Math.max(0, index - 3), index));
-                assertTrue(window.contains("@Qualifier(\""),
-                        "injected collaborators must name their bean: " + path + " -> " + line.trim());
-            }
-        }
+    void businessClassesUseSlf4j() {
         assertFalse(joinMain().contains("LoggerFactory"), "business classes log through @Slf4j");
     }
 

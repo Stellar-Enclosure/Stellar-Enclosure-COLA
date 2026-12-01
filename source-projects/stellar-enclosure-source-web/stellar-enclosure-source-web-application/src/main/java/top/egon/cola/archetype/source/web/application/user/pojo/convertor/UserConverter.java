@@ -22,7 +22,7 @@ public interface UserConverter extends BaseForwardConverter<User, UserDetailResu
     @Mapping(target = "id", source = "id.value")
     @Mapping(target = "name", source = "name")
     @Mapping(target = "email", source = "email")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "status", source = "status.externalCode")
     @Mapping(target = "roleCodes", source = "roleCodes")
     UserDetailResult toTarget(UserId id, String name, String email, UserStatus status, List<RoleCode> roleCodes);
 

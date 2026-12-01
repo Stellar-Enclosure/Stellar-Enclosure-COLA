@@ -10,6 +10,16 @@
       "version": "20261027_001",
       "path": "db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql",
       "sha256": "39e30ef4202c7e1dfbf9a5fd2125b63214c9bf9cb85f8cfb26575e08a3e8a1e6"
+    },
+    {
+      "version": "20261201_001",
+      "path": "db/egon-mp/V20261201_001__scope_business_keys_to_tenant_and_soft_delete.sql",
+      "sha256": "f12f8d6617fda9a35378f119bf8c0777cca28ad42f19c3f702a4f64bbaaed470"
+    },
+    {
+      "version": "20261201_002",
+      "path": "db/egon-mp/V20261201_002__prepare_transactional_outbox_schema.sql",
+      "sha256": "64c8f9efaa3420a7a8704da98e35e58f2b1700aa495979946347dd28d28f1c22"
     }
   ]
 }

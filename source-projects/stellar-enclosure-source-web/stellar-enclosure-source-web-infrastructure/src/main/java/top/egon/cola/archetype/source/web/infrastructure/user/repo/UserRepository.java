@@ -5,7 +5,6 @@ import top.egon.cola.archetype.source.web.infrastructure.user.po.UserPO;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -22,12 +21,7 @@ import top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusP
 import top.egon.cola.component.common.mybatis.extension.EgonColaRepository;
 import top.egon.cola.component.common.mybatis.business.EgonColaTenantIdProvider;
 import top.egon.cola.component.common.cache.consistency.EgonColaCacheMutationExecutor;
-import java.util.Collection;
 import java.util.List;
-import java.time.Instant;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Max;
 
 /** Logical persistence boundary; query implementations remain explicit Mapper SQL. */
 @Slf4j
@@ -40,7 +34,6 @@ public class UserRepository extends EgonColaRepository<UserDAO, UserPO> {
     @Qualifier("userDAO")
     private final UserDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     @Qualifier("egonColaCacheMutationExecutor")

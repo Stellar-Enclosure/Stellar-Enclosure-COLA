@@ -134,7 +134,6 @@ import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilte
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import jakarta.validation.Validation;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -152,14 +151,12 @@ import top.egon.cola.archetype.source.web.application.user.manage.RoleManage;
 import top.egon.cola.archetype.source.web.application.user.manage.UserManage;
 import top.egon.cola.archetype.source.web.application.user.manage.impl.UserManageImpl;
 import top.egon.cola.archetype.source.web.application.user.pojo.convertor.UserConverter;
-import top.egon.cola.archetype.source.web.application.user.validators.UserApplicationValidator;
 import top.egon.cola.archetype.source.web.domain.service.CommandIdempotencyService;
 import top.egon.cola.archetype.source.web.domain.service.OrganizationEventService;
 import top.egon.cola.archetype.source.web.domain.user.entities.User;
 import top.egon.cola.archetype.source.web.domain.user.enums.UserStatus;
 import top.egon.cola.archetype.source.web.domain.user.service.UserDomainService;
 import top.egon.cola.archetype.source.web.domain.user.vos.UserId;
-import top.egon.cola.component.common.core.validation.ValidationUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -203,12 +200,9 @@ public class NativeGraphQlSecurityContractTest {
         @org.springframework.context.annotation.Role(org.springframework.beans.factory.config.BeanDefinition.ROLE_INFRASTRUCTURE)
         AuthorizationManagerBeforeMethodInterceptor advisor(SecurityFixture security) { return security.advisor; }
 
-        @Bean(name = "validatorFactory", destroyMethod = "close")
-        jakarta.validation.ValidatorFactory validators() { return Validation.buildDefaultValidatorFactory(); }
-
         @Bean("userManage")
-        UserManage users(jakarta.validation.ValidatorFactory validators) {
-            return new UserManageImpl(DATA, new UserApplicationValidator(new ValidationUtils(validators.getValidator())),
+        UserManage users() {
+            return new UserManageImpl(DATA,
                     Mappers.getMapper(UserConverter.class), mock(CommandIdempotencyService.class), mock(OrganizationEventService.class));
         }
 

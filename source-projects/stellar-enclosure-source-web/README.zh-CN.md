@@ -6,15 +6,17 @@
 
 ## Maven Profiles 与外部启动参数
 
-每次选择 `dev`、`test`、`prod` 中一个环境 profile，未指定时使用 `dev` 默认值。
-这些 profile 控制应用启动，Surefire 仍使用原有 `test` 配置。堆内存参数是示例值，部署时按资源调整。
+从 `dev`、`test` 和 `prod` 中选择一个环境 profile，Maven 默认使用 `dev`。
+下方本地 `spring-boot:run` 命令通过 `ORGANIZATION_RABBIT_ENABLED=false` 关闭 RabbitMQ，适用于开发机无 Broker 的场景。
+本地需要 RabbitMQ 投递时，使用 `-Drun.profile=dev,readwrite,outbox`，同时提供 PostgreSQL 主库与对应副本、Outbox schema 和 RabbitMQ 配置。
+Surefire 使用 `test`。堆内存参数按部署资源调整。
 
 在项目根目录执行，多模块项目先安装兄弟模块依赖：
 
 ```bash
 mvn install
-mvn -pl stellar-enclosure-source-web-starter -Pdev spring-boot:run
-mvn -Pprod -Drun.jvm-args="-Xms1g -Xmx2g" \
+ORGANIZATION_RABBIT_ENABLED=false mvn -pl stellar-enclosure-source-web-starter -Pdev spring-boot:run
+mvn -Pprod -Drun.profile=prod,readwrite,outbox -Drun.jvm-args="-Xms1g -Xmx2g" \
   -Drun.server-port=8080 \
   -Drun.config-location=file:/etc/myapp/override.yml package
 ```
@@ -127,7 +129,7 @@ Infrastructure 实现 Domain 所有的端口。Adapter 不能直接访问 Infras
 
 ## 运行 Profile 与集成
 
-`dev` 是本地工作站开发和 `feature/*` 分支验证的默认 profile，使用由环境变量提供的 PostgreSQL、Redis、RabbitMQ、外部 Tianshu 和 COLA RPC 集成。
+`dev` 是本地工作站开发和 `feature/*` 分支验证的默认 profile，使用由环境变量提供的 PostgreSQL、Redis、外部 Tianshu 和 COLA RPC 集成。RabbitMQ 默认启用，使用 `dev,readwrite,outbox` profile 组合。
 
 Maven 测试会自动选择 `test`，`dev`、`release/*` 和 `hotfix/*` 分支的测试流水线也使用该 profile。它使用 PostgreSQL 兼容模式的 H2、内存缓存/幂等 adapter、本地事件发布器、确定性的 Evaluation 查询 stub、已关闭的 RabbitMQ 与 外部 Tianshu 连接，以及已关闭的 COLA RPC provider/consumer 与 registry。
 
@@ -143,7 +145,9 @@ Maven 测试会自动选择 `test`，`dev`、`release/*` 和 `hotfix/*` 分支�
 
 若选择生成，Evaluation 查询客户端是暂未使用的集成基础能力；当前没有 Application 用例调用它。
 
-RabbitMQ command 使用总计三次尝试、有限退避和死信队列。领域事件在提交后发布。该示例会报告事件发布耗尽，但不声称具备事务 outbox 的投递保证。
+RabbitMQ command 使用总计三次尝试、有限退避和死信队列。出站领域事件在业务事务内入队，提交后由 Outbox 组件投递。
+
+中央父 POM `stellar-enclosure-archetypes-parent` 定义 `stellar-enclosure.outbox.version`。Web 项目 POM 在依赖管理中为 Outbox Starter 选择该版本，由 Infrastructure 声明依赖。
 
 ## 错误契约
 
@@ -177,11 +181,15 @@ HTTP 失败使用包含 `code`、`message`、`traceId`、`timestamp` 和 `fieldE
 
 算法固定为 mix64-v1，T/B 是不超过 1024 的二次幂，乘积不超过 4096。库间均衡还依赖均衡 slot map 和租户负载；没有自动重分布。Query 缺次级键/范围查询受 fanout 上限约束，Command 必须有精确键。修改分布配置需配套新建表/迁移设计，不能直接套用测试模板到已有业务库。
 
-数据源与拓扑由 Common MyBatis-Plus 组件统一管理，并提供受管 `EgonColaPostgreDdlRunner` bean。显式传入目标后，它按 `repository-manifest.json` 对物理 PRIMARY 执行 `db/egon-mp/V20260913_001__initialize_repository_schema.sql`：空库首次初始化，受管库验证 checksum/前缀/路由指纹，非空未受管库报 REBUILD_REQUIRED。启动迁移默认关闭；在 `readwrite` profile 中设置 `EGON_MP_AUTO_MIGRATE=true` 后，组件按 manifest 的所有版本迁移三个物理主库、验证路由表并等待副本回放 WAL。新增对齐版本只将空的旧 `_0/_1` 分片表改名为 `_t0/_t1`；若表有数据则失败。已有受管库若路由指纹不同，必须另行规划迁移，不会自动接管。`db/migration/sharding/**` 下的 `B*`/`V*` 旧脚本原样保留作档案，不再作为本脚手架运行入口。
+Common MyBatis-Plus 组件统一管理数据源与拓扑，并提供受管 `EgonColaPostgreDdlRunner` bean。它按 `repository-manifest.json` 对明确指定的物理 PRIMARY schema 执行迁移，初始化空 schema，核对受管 schema 的 checksum、脚本前缀和路由指纹。非空且未纳管的 schema 报 `REBUILD_REQUIRED`。启动迁移默认关闭。应用截至 `V20261201_002` 的完整 manifest 时，同时启用 `readwrite,outbox` 并设置 `EGON_MP_AUTO_MIGRATE=true`。Runner 对每个物理主库执行 Outbox 和业务 manifest。启动流程随后验证路由表并等待副本回放 WAL。对齐迁移只将空的旧 `_0/_1` 分片表改名为 `_t0/_t1`，遇到有数据的分片表会失败。升级已有库前按下文核对路由指纹。`db/migration/sharding/**` 旧脚本作为档案保留。
 
 读写分离使用 PostgreSQL 自身复制；启用 `readwrite` 后，普通业务查询（包括事务内查询）走 ROUND_ROBIN 副本，写入走对应主库。业务锁定读及强制主库 Hint 会被拒绝。副本延迟可能导致写后查询暂时读到旧数据；跨物理组写入会拒绝并标记回滚。不自动创建副本或故障选主。
 
-按环境 profile、`readwrite` 的顺序启用，例如 `SPRING_PROFILES_ACTIVE=prod,readwrite`。除现有三个主库 URL 外，还必须提供 `ORGANIZATION_SHARDING_MASTER_DATA_REPLICA_URL`、`ORGANIZATION_SHARDING_SHARD_0_REPLICA_URL` 和 `ORGANIZATION_SHARDING_SHARD_1_REPLICA_URL`；`ORGANIZATION_SHARDING_REPLICA_USERNAME`、`ORGANIZATION_SHARDING_REPLICA_PASSWORD` 可单独配置副本账号。每个地址必须是对应分组的真实副本，单独切换模式变量不会补齐数据源。既有库切换拓扑前应规划并核验路由指纹及数据迁移。
+启用 `readwrite` 时，除三个主库 URL 外，还需提供 `ORGANIZATION_SHARDING_MASTER_DATA_REPLICA_URL`、`ORGANIZATION_SHARDING_SHARD_0_REPLICA_URL` 和 `ORGANIZATION_SHARDING_SHARD_1_REPLICA_URL`。`ORGANIZATION_SHARDING_REPLICA_USERNAME` 和 `ORGANIZATION_SHARDING_REPLICA_PASSWORD` 可单独配置副本账号。每个副本地址需对应同组主库。既有库切换拓扑前应规划数据迁移并核验路由指纹。
+
+启用 `organization.integrations.rabbit.enabled` 时，在 `readwrite` 后追加 `outbox` profile。直接启动可设置 `SPRING_PROFILES_ACTIVE=prod,readwrite,outbox`。使用 `launch.args` 时，在 Maven 打包阶段传入 `-Drun.profile=prod,readwrite,outbox`。首次启动前在三个主库预建空的 `egon_outbox` schema，并给迁移账号必要的 DDL 权限。受管 runner 在各主库先应用组件的 `db/egon-outbox-mp/manifest.json`，再执行对应业务 schema 迁移。组件消息表缺失时，业务版本 `V20261201_002` 会中止。使用 `EGON_MP_AUTO_MIGRATE=true` 执行向前迁移，并核对旧业务路由指纹对应移除四个技术路由后的相同 readwrite 拓扑。迁移完成后，临时关闭 RabbitMQ 仍需保留两个 profile，以维持数据库路由指纹有效。
+
+业务事务内同步入队，组件随后送往已有 Exchange 和 RoutingKey，消息载荷延续既有契约。确认丢失可能导致重复投递。
 
 受管进程按 `EGON_ID_REDIS_ENV` 与 `EGON_ID_REDIS_APP` 从 Redis Cluster 获取发号租约。各 profile 保持同一 MP 配置键；dev 才开启诊断，原始 recorder logger 为 OFF。动态表名默认关闭，只接受明确映射；MybatisBatch 在调用方事务中执行。
 

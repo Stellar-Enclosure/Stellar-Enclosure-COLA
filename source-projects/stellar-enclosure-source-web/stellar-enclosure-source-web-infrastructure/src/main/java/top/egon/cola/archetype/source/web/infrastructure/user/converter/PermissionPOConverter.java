@@ -11,12 +11,11 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface PermissionPOConverter extends BaseConverter<Permission, PermissionPO> {
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", expression = "java(permission.id())")
     @Mapping(target = "code", expression = "java(permission.code().value())")
     @Mapping(target = "name", expression = "java(permission.name())")
-    @Mapping(target = "type", expression = "java(permission.type().name())")
-    @Mapping(target = "status", expression = "java(permission.status().name())")
+    @Mapping(target = "type", expression = "java(permission.type().getExternalCode())")
+    @Mapping(target = "status", expression = "java(permission.status().getExternalCode())")
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
@@ -34,7 +33,7 @@ public interface PermissionPOConverter extends BaseConverter<Permission, Permiss
     @Named("restoreDomain")
     default Permission restoreDomain(PermissionPO target) {
         return new Permission(target.getId(), new PermissionCode(target.getCode()), target.getName(),
-                PermissionType.valueOf(target.getType()), PermissionStatus.valueOf(target.getStatus()));
+                PermissionType.fromExternalCode(target.getType()), PermissionStatus.fromExternalCode(target.getStatus()));
     }
 
     default PermissionPO toPO(Permission permission) {

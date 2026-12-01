@@ -12,13 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
 @Slf4j
-@Validated
 @Service("gradeDomainService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class GradeDomainServiceImpl
@@ -50,7 +47,6 @@ public class GradeDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Grade save(Grade grade) {
         GradePO po = converter.toTarget(grade);
         GradePO existing = gradeRepository.getById(po.getId());

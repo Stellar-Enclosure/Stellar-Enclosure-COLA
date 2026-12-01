@@ -8,15 +8,15 @@ import top.egon.cola.archetype.source.web.domain.user.vos.UserId;
 import java.util.Optional;
 
 public interface UserDomainService {
-    User create( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull UserId userId, String name, String email);
+    User create(UserId userId, String name, String email);
 
-    User save( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull User user);
+    User save(User user);
 
-    Optional<User> findById( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull UserId userId);
+    Optional<User> findById(UserId userId);
 
     boolean existsByEmail(String normalizedEmail);
 
-    Optional<Role> findRoleByCode( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull RoleCode code);
+    Optional<Role> findRoleByCode(RoleCode code);
 
-    Role saveRole( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Role role);
+    Role saveRole(Role role);
 }

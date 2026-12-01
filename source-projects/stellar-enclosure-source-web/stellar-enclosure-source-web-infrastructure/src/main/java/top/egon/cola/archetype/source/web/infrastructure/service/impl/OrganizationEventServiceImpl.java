@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.domain.events.OrganizationDomainEvent;
 import top.egon.cola.archetype.source.web.domain.service.OrganizationEventService;
 import top.egon.cola.archetype.source.web.infrastructure.mq.MqMessageService;
@@ -13,7 +12,6 @@ import top.egon.cola.archetype.source.web.infrastructure.mq.MqRouteEnum;
 import top.egon.cola.archetype.source.web.infrastructure.mq.OrganizationEventMessage;
 
 /** Resolves the declared event route and hands the wire carrier to the single MQ boundary. */
-@Validated
 @Service("organizationEventService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 @Slf4j

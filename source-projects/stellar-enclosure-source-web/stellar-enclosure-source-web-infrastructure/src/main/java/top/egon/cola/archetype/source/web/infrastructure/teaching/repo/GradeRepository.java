@@ -40,7 +40,6 @@ public class GradeRepository extends EgonColaRepository<GradeDAO, GradePO> {
     @Qualifier("gradeDAO")
     private final GradeDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     @Qualifier("egonColaCacheMutationExecutor")

@@ -6,9 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.support.IdempotentCommand;
-import top.egon.cola.archetype.source.web.application.support.OrganizationTransactionHooks;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.command.CreateGradeCommand;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.convertor.GradeConverter;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.result.GradeDetailResult;
@@ -24,7 +22,6 @@ import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 import java.time.Instant;
 
 @Service("createGradeCmdExe")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class CreateGradeCmdExe {
@@ -50,10 +47,10 @@ public class CreateGradeCmdExe {
             }
             Grade grade = gradeDomainService.save(gradeDomainService.create(
                     SnowflakeIdGenerator.nextLongId(), code.value(), command.name()));
-            OrganizationTransactionHooks.afterCommit(() -> eventService.publish(
+            eventService.publish(
                     new GradeChangedEvent(
                             Long.toString(SnowflakeIdGenerator.nextLongId()),
-                            grade.id(), Instant.now(), "CREATED")));
+                            grade.id(), Instant.now(), "CREATED"));
             return converter.toResult(grade);
         });
     }

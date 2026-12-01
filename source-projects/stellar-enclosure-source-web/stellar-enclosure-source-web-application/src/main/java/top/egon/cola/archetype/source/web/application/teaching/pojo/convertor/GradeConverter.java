@@ -15,10 +15,10 @@ import top.egon.cola.component.common.core.converter.BaseForwardConverter;
 public interface GradeConverter extends BaseForwardConverter<Grade, GradeDetailResult> {
 
     @Override
-    @Mapping(target = "id", source = "id")
-    @Mapping(target = "code", source = "code.value")
-    @Mapping(target = "name", source = "name")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "id", expression = "java(source.id())")
+    @Mapping(target = "code", expression = "java(source.code().value())")
+    @Mapping(target = "name", expression = "java(source.name())")
+    @Mapping(target = "status", expression = "java(source.status().getExternalCode())")
     GradeDetailResult toTarget(Grade source);
 
     /** Callable contract kept from the previous hand-written projection. */

@@ -6,9 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.support.IdempotentCommand;
-import top.egon.cola.archetype.source.web.application.support.OrganizationTransactionHooks;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.command.CreateSchoolClassCommand;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.convertor.SchoolClassConverter;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.result.SchoolClassDetailResult;
@@ -26,7 +24,6 @@ import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 import java.time.Instant;
 
 @Service("createSchoolClassCmdExe")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class CreateSchoolClassCmdExe {
@@ -53,10 +50,10 @@ public class CreateSchoolClassCmdExe {
             }
             SchoolClass schoolClass = schoolClassDomainService.save(schoolClassDomainService.create(
                     new SchoolClassId(SnowflakeIdGenerator.nextLongId()), command.name(), grade));
-            OrganizationTransactionHooks.afterCommit(() -> eventService.publish(
+            eventService.publish(
                     new SchoolClassChangedEvent(
                             Long.toString(SnowflakeIdGenerator.nextLongId()),
-                            schoolClass.id().value(), Instant.now(), schoolClass.gradeId(), "CREATED")));
+                            schoolClass.id().value(), Instant.now(), schoolClass.gradeId(), "CREATED"));
             return converter.toResult(schoolClass);
         });
     }

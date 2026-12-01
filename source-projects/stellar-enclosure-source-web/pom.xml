@@ -25,14 +25,8 @@
         <permission.repository>stellar-enclosure-source-web</permission.repository>
         <permission.ownedKeyPrefixes>stellar-enclosure-source-web.api.,stellar-enclosure-source-web.field.</permission.ownedKeyPrefixes>
         <permission.managedPackages>top.egon.cola.archetype.source.web.adapter</permission.managedPackages>
-        <java.version>25</java.version>
-        <stellar-enclosure.version>0.0.1</stellar-enclosure.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <lombok.version>1.18.46</lombok.version>
-        <lombok.mapstruct.binding.version>0.2.0</lombok.mapstruct.binding.version>
-        <mapstruct-plus.version>1.5.1</mapstruct-plus.version>
-        <exec.maven.plugin.version>3.5.0</exec.maven.plugin.version>
         <!-- optional-peer-facade:start -->
         <evaluation-facade.group-id>top.egon.internal.archetype.source</evaluation-facade.group-id>
         <evaluation-facade.artifact-id>stellar-enclosure-source-service-facade</evaluation-facade.artifact-id>
@@ -58,25 +52,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <dependency>
-                <groupId>io.grpc</groupId>
-                <artifactId>grpc-bom</artifactId>
-                <version>${native.grpc.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>com.google.protobuf</groupId>
-                <artifactId>protobuf-bom</artifactId>
-                <version>${native.protobuf.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>com.google.protobuf</groupId>
-                <artifactId>protobuf-java</artifactId>
-                <version>${native.protobuf.version}</version>
-            </dependency>
             <!-- optional-peer-facade:start -->
             <dependency>
                 <groupId>${evaluation-facade.group-id}</groupId>
@@ -84,6 +59,11 @@
                 <version>${evaluation-facade.version}</version>
             </dependency>
             <!-- optional-peer-facade:end -->
+            <dependency>
+                <groupId>top.egon</groupId>
+                <artifactId>stellar-enclosure-component-transactional-outbox-starter</artifactId>
+                <version>${stellar-enclosure.outbox.version}</version>
+            </dependency>
             <dependency>
                 <groupId>top.egon.internal.archetype.source</groupId>
                 <artifactId>stellar-enclosure-source-web-facade</artifactId>
@@ -118,16 +98,6 @@
                 <groupId>top.egon.internal.archetype.source</groupId>
                 <artifactId>stellar-enclosure-source-web-starter</artifactId>
                 <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.linpeilie</groupId>
-                <artifactId>mapstruct-plus-spring-boot-starter</artifactId>
-                <version>${mapstruct-plus.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.projectlombok</groupId>
-                <artifactId>lombok</artifactId>
-                <version>${lombok.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

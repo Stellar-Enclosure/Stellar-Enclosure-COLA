@@ -6,9 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.support.IdempotentCommand;
-import top.egon.cola.archetype.source.web.application.support.OrganizationTransactionHooks;
 import top.egon.cola.archetype.source.web.application.user.pojo.command.AssignRoleCommand;
 import top.egon.cola.archetype.source.web.common.enums.OrganizationFailureType;
 import top.egon.cola.archetype.source.web.common.exception.OrganizationApplicationException;
@@ -25,7 +23,6 @@ import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 import java.time.Instant;
 
 @Service("assignRoleCmdExe")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class AssignRoleCmdExe {
@@ -49,10 +46,10 @@ public class AssignRoleCmdExe {
             UserAggregate aggregate = new UserAggregate(user);
             aggregate.assignRole(role);
             userDomainService.save(aggregate.user());
-            OrganizationTransactionHooks.afterCommit(() -> eventService.publish(
+            eventService.publish(
                     new RoleAssignedEvent(
                             Long.toString(SnowflakeIdGenerator.nextLongId()),
-                            user.id().value(), Instant.now(), role.code().value())));
+                            user.id().value(), Instant.now(), role.code().value()));
         });
     }
 

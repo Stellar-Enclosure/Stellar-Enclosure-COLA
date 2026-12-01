@@ -14,12 +14,11 @@ import java.util.List;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface SchoolClassPOConverter extends BaseConverter<SchoolClass, SchoolClassPO> {
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", expression = "java(schoolClass.id().value())")
     @Mapping(target = "name", expression = "java(schoolClass.name())")
     @Mapping(target = "gradeName", expression = "java(schoolClass.gradeName())")
     @Mapping(target = "gradeId", expression = "java(schoolClass.gradeId())")
-    @Mapping(target = "status", expression = "java(schoolClass.status().name())")
+    @Mapping(target = "status", expression = "java(schoolClass.status().getExternalCode())")
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
@@ -41,7 +40,7 @@ public interface SchoolClassPOConverter extends BaseConverter<SchoolClass, Schoo
 
     default SchoolClass toEntity(SchoolClassPO target, GradeCode gradeCode, List<UserId> userIds) {
         return new SchoolClass(new SchoolClassId(target.getId()), target.getName(), target.getGradeId(),
-                gradeCode, target.getGradeName(), SchoolClassStatus.valueOf(target.getStatus()), userIds);
+                gradeCode, target.getGradeName(), SchoolClassStatus.fromExternalCode(target.getStatus()), userIds);
     }
 
     default SchoolClassPO toPO(SchoolClass schoolClass) {

@@ -15,16 +15,6 @@
     <packaging>jar</packaging>
     <name>stellar-enclosure-source-web-starter</name>
 
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>top.egon</groupId>
-                <artifactId>stellar-enclosure-tianquan-jianshen-starter</artifactId>
-                <version>${stellar-enclosure.tianquan-jianshen.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
-
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -89,7 +79,6 @@
     </dependencies>
 
     <properties>
-        <stellar-enclosure.tianquan-jianshen.version>0.0.1</stellar-enclosure.tianquan-jianshen.version>
     </properties>
 
     <build>
@@ -150,12 +139,10 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>${exec.maven.plugin.version}</version>
             </plugin>
             <plugin>
                 <groupId>top.egon</groupId>
                 <artifactId>stellar-enclosure-component-bytecode-architecture-maven-plugin</artifactId>
-                <version>${stellar-enclosure.version}</version>
                 <configuration>
                     <unknownLayerPolicy>FAIL</unknownLayerPolicy>
                     <packageMappings>
@@ -188,7 +175,6 @@
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>exec-maven-plugin</artifactId>
-                        <version>${exec.maven.plugin.version}</version>
                         <dependencies>
                             <dependency>
                                 <groupId>top.egon</groupId>

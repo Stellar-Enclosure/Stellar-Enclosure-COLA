@@ -6,9 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.support.IdempotentCommand;
-import top.egon.cola.archetype.source.web.application.support.OrganizationTransactionHooks;
 import top.egon.cola.archetype.source.web.application.user.pojo.command.GrantPermissionCommand;
 import top.egon.cola.archetype.source.web.common.enums.OrganizationFailureType;
 import top.egon.cola.archetype.source.web.common.exception.OrganizationApplicationException;
@@ -26,7 +24,6 @@ import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 import java.time.Instant;
 
 @Service("grantPermissionCmdExe")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class GrantPermissionCmdExe {
@@ -53,10 +50,10 @@ public class GrantPermissionCmdExe {
             RolePermissionAggregate aggregate = new RolePermissionAggregate(role, role.permissionCodes());
             aggregate.grant(permission);
             userDomainService.saveRole(aggregate.role());
-            OrganizationTransactionHooks.afterCommit(() -> eventService.publish(
+            eventService.publish(
                     new PermissionGrantedEvent(
                             Long.toString(SnowflakeIdGenerator.nextLongId()),
-                            role.id(), Instant.now(), role.code().value(), permission.code().value())));
+                            role.id(), Instant.now(), role.code().value(), permission.code().value()));
         });
     }
 

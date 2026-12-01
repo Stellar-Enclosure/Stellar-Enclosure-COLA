@@ -74,12 +74,12 @@ def modules = ["common", "facade", "domain", "application", "infrastructure", "a
 def moduleNames = modules.collect { "${prefix}-${it}" }
 def rootPom = new XmlSlurper(false, false).parse(file("pom.xml"))
 assert rootPom.modules.module*.text() == moduleNames
-assert rootPom.properties.'java.version'.text() == "25"
-assert rootPom.properties.'stellar-enclosure.version'.text()
-assert rootPom.properties.'lombok.version'.text() == "1.18.46"
+['java.version', 'lombok.version', 'stellar-enclosure.version'].each { name ->
+    assert !rootPom.properties."${name}".text(): "Version must be inherited: ${name}"
+}
 assert rootPom.properties.'evaluation-facade.group-id'.text() == "top.egon.internal.archetype.source"
 assert rootPom.properties.'evaluation-facade.artifact-id'.text() == "stellar-enclosure-source-service-facade"
-assert rootPom.properties.'evaluation-facade.version'.text() == rootPom.properties.'stellar-enclosure.version'.text()
+assert rootPom.properties.'evaluation-facade.version'.text() == rootPom.parent.version.text()
 assert rootPom.properties.'evaluation-facade.package'.text() == "top.egon.cola.archetype.source.service.facade"
 ["group-id", "artifact-id", "version", "package"].each { part ->
     assert !rootPom.properties."organization-facade.${part}".text():
@@ -223,6 +223,8 @@ def expectedFiles = [
     "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/teaching/repo/GradeRepository.java",
     "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/mq/MqRouteEnum.java",
     "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/mq/impl/RabbitMqMessageServiceImpl.java",
+    "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/mq/OrganizationRabbitDeliveryHandler.java",
+    "${prefix}-infrastructure/src/test/java/it/pkg/infrastructure/OrganizationRabbitMqContractTest.java",
     "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/service/impl/CommandIdempotencyServiceImpl.java",
     "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/client/evaluation/impl/NativeEvaluationQueryClientImpl.java"
 ]
@@ -234,6 +236,22 @@ def dependencyIds = { pom -> pom.dependencies.dependency.artifactId*.text() as S
 assert !dependencyIds(poms.domain).contains("stellar-enclosure-component-common-mybatis-plus-sharding-jdbc-ext-spring-boot-starter")
 assert dependencyIds(poms.infrastructure).contains("${prefix}-domain".toString())
 assert dependencyIds(poms.infrastructure).contains("stellar-enclosure-component-common-mybatis-plus-sharding-jdbc-ext-spring-boot-starter")
+def outboxArtifact = 'stellar-enclosure-component-transactional-outbox-starter'
+def managedOutbox = rootPom.dependencyManagement.dependencies.dependency.findAll {
+    it.groupId.text() == 'top.egon' && it.artifactId.text() == outboxArtifact
+}
+assert managedOutbox.size() == 1 && managedOutbox[0].version.text() == '${stellar-enclosure.outbox.version}'
+assert !rootPom.properties.'stellar-enclosure.outbox.version'.text(): 'Outbox version property must be inherited'
+def outboxDependency = poms.infrastructure.dependencies.dependency.find { it.artifactId.text() == outboxArtifact }
+assert outboxDependency && !outboxDependency.version.text(): 'Infrastructure must inherit the Web project Outbox version'
+assert modules.findAll { it != 'infrastructure' }.every { !dependencyIds(poms[it]).contains(outboxArtifact) }
+assert ['domain', 'application', 'facade'].every { layer ->
+    sourceFiles("${prefix}-${layer}/src/main/java").every { !it.text.contains('top.egon.cola.component.outbox') }
+}
+assert file("${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/mq/impl/RabbitMqMessageServiceImpl.java")
+        .text.contains('transactionalOutbox.enqueue(')
+assert !new File(projectDir, "${prefix}-application/src/main/java/it/pkg/application/support/OrganizationTransactionHooks.java").exists()
+assert !new File(projectDir, "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/mq/OrganizationEventProducer.java").exists()
 assert !dependencyIds(poms.infrastructure).contains("flyway-core")
 assert !dependencyIds(poms.infrastructure).contains("spring-boot-starter-data-jpa")
 assert !dependencyIds(poms.infrastructure).contains("mybatis-plus-spring-boot4-starter")
@@ -282,12 +300,12 @@ def poSources = javaSources.findAll {
 assert poSources.size() == 8: "Expected eight infrastructure PO classes, got ${poSources.size()}"
 poSources.each { po ->
     def source = po.getText("UTF-8")
-    ["@Data", "@NoArgsConstructor", "@AllArgsConstructor", "@Builder", "@Accessors(chain = true)",
+    ["@Data", "@NoArgsConstructor", "@AllArgsConstructor", "@SuperBuilder", "@EqualsAndHashCode(callSuper = true)", "@Accessors(chain = true)",
      "@TableName", "extends EgonModel<"].each { token ->
         assert source.contains(token): "${relativePath(po)} must contain ${token}"
     }
     assert !source.contains("@RequiredArgsConstructor")
-    assert !source.contains("@SuperBuilder")
+    assert !source.contains("@Builder")
 }
 
 def daoSources = javaSources.findAll {
@@ -596,7 +614,6 @@ assert releasedParent.groupId.text() == 'archetype.it'
 assert releasedParent.version.text() == '0.1-SNAPSHOT'
 assert releasedParent.parent.groupId.text() == 'top.egon'
 assert releasedParent.parent.artifactId.text() == 'stellar-enclosure-archetypes-parent'
-assert releasedParent.parent.version.text() == releasedParent.properties.'stellar-enclosure.version'.text()
 assert releasedParent.parent.version.text() ==~ /[0-9]+(?:\.[0-9]+)+(?:[-.][A-Za-z0-9]+)*/
 assert releasedParent.parent.relativePath.size() == 1 && !releasedParent.parent.relativePath.text()
 ['commons-lang3.version', 'commons.lang3.version', 'shardingsphere.version', 'dubbo.version',
@@ -619,6 +636,7 @@ assert releasedLibraries.any { it.startsWith('stellar-enclosure-component-common
 assert releasedLibraries.contains('shardingsphere-jdbc-5.5.3.jar')
 assert releasedLibraries.contains('grpc-core-1.75.0.jar')
 assert releasedLibraries.contains('protobuf-java-4.32.0.jar')
+assert releasedLibraries.contains("${outboxArtifact}-0.0.2-SNAPSHOT.jar".toString())
 ['stellar-enclosure-component-rpc-starter-',
  'stellar-enclosure-tianshu-starter-',
  'stellar-enclosure-yuheng-starter-openapi-webmvc-'].each { required ->
@@ -660,6 +678,8 @@ def nativeOperations = nativeProviders.collectMany { provider ->
 }.sort()
 assert nativeOperations == ["createUser", "getUser", "assignRole", "grantPermission", "getPermissionTree", "createGrade", "getGrade", "createSchoolClass", "getSchoolClass", "assignUser"].sort(): "Native operation inventory changed: ${nativeOperations}"
 def kubeWorkload = new File(projectDir, 'deploy/kubernetes/workload.yaml').text
+assert kubeWorkload.contains('name: SPRING_PROFILES_ACTIVE, value: "prod,readwrite,outbox"')
+assert file('deploy/container/Dockerfile').text.contains('SPRING_PROFILES_ACTIVE=prod,readwrite,outbox')
 assert kubeWorkload.contains('kind: GRPCRoute')
 assert kubeWorkload.contains('targetPort: 19099')
 assert kubeWorkload.contains('audience: tianshu-config')
@@ -705,10 +725,12 @@ def repositoryManifests = repositoryContractFiles.findAll { it.name == 'reposito
 assert repositoryManifests.size() == 1
 def repositoryManifest = new groovy.json.JsonSlurper().parse(repositoryManifests.first())
 assert repositoryManifest.family == 'web'
-assert repositoryManifest.scripts*.version == ['20260913_001', '20261027_001']
+assert repositoryManifest.scripts*.version == ['20260913_001', '20261027_001', '20261201_001', '20261201_002']
 assert repositoryManifest.scripts*.path == [
         'db/egon-mp/V20260913_001__initialize_repository_schema.sql',
-        'db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql'
+        'db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql',
+        'db/egon-mp/V20261201_001__scope_business_keys_to_tenant_and_soft_delete.sql',
+        'db/egon-mp/V20261201_002__prepare_transactional_outbox_schema.sql'
 ]
 def migrationDirectory = repositoryManifests.first().parentFile
 repositoryManifest.scripts.each { migration ->
@@ -821,6 +843,14 @@ assert readwriteText.contains('mode: SHARDING_READWRITE')
 assert readwriteText.count('role: PRIMARY') == 3
 assert readwriteText.count('role: REPLICA') == 3
 assert readwriteText.contains('manifest-resource:')
+def outboxOverlay = file("${prefix}-starter/src/main/resources/application-outbox.yml").getText('UTF-8')
+assert outboxOverlay.count('type: TECHNICAL_GROUP') == 3
+assert outboxOverlay.count('classpath:db/egon-outbox-mp/manifest.json') == 3
+assert outboxOverlay.contains('previous-route-exclusions:')
+assert applicationYaml.contains('classpath*:mapper/outbox/**/*.xml')
+assert applicationYaml.contains('publisher-confirm-type: correlated')
+assert applicationYaml.contains('enabled: ${organization.integrations.rabbit.enabled:false}')
+
 def routingExample = new File(projectDir, 'student-management-organization-infrastructure/src/test/resources/sharding/two-level-readwrite.yml')
 assert routingExample.isFile(): 'Missing two-level routing example'
 def routingText = routingExample.getText('UTF-8')

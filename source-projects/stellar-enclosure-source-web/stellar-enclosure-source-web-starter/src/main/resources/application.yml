@@ -87,6 +87,11 @@ spring:
       fail-on-empty-beans: false
     deserialization:
       fail-on-unknown-properties: false
+  rabbitmq:
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
   sql:
     init:
       mode: never
@@ -94,6 +99,16 @@ spring:
 egon:
   cola:
     component:
+      transactional-outbox:
+        enabled: ${organization.integrations.rabbit.enabled:false}
+        rabbitmq:
+          enabled: ${organization.integrations.rabbit.enabled:false}
+        storage:
+          type: MYBATIS_PLUS
+          data-source-bean-name: dataSource
+          transaction-manager-bean-name: transactionManager
+          mp:
+            auto-initialize-ddl: ${EGON_MP_AUTO_MIGRATE:false}
       id:
         enabled: true
         max-clock-backward: PT0.005S
@@ -495,7 +510,7 @@ egon:
             password-file: ${RBAC3_RUNTIME_REDIS_PASSWORD_FILE:}
             timeout: PT2S
 mybatis-plus:
-  mapper-locations: classpath*:mybatis/mapper/**/*.xml
+  mapper-locations: classpath*:mybatis/mapper/**/*.xml,classpath*:mapper/outbox/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
   rabbitmq:

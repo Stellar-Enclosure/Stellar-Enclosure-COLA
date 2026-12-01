@@ -201,7 +201,6 @@ import top.egon.cola.archetype.source.web.adapter.user.pojo.convertor.UserAdapte
 import top.egon.cola.archetype.source.web.application.user.manage.UserManage;
 import top.egon.cola.archetype.source.web.application.user.manage.impl.UserManageImpl;
 import top.egon.cola.archetype.source.web.application.user.pojo.convertor.UserConverter;
-import top.egon.cola.archetype.source.web.application.user.validators.UserApplicationValidator;
 import top.egon.cola.archetype.source.web.domain.service.CommandIdempotencyService;
 import top.egon.cola.archetype.source.web.domain.service.OrganizationEventService;
 import top.egon.cola.archetype.source.web.infrastructure.user.converter.RolePOConverter;
@@ -275,11 +274,11 @@ public class NativeSecurityContractTest {
         }
     }
 
-    static UserManage realReadManage(UserRepository users, SecurityFixture security) {
+    static UserManage realReadManage(UserRepository users) {
         var domain = new UserDomainServiceImpl(users, mock(UserRoleRepository.class), mock(RoleRepository.class),
                 mock(RolePermissionRepository.class), mock(PermissionRepository.class),
                 Mappers.getMapper(UserPOConverter.class), Mappers.getMapper(RolePOConverter.class));
-        return new UserManageImpl(domain, new UserApplicationValidator(new ValidationUtils(security.validator)),
+        return new UserManageImpl(domain,
                 Mappers.getMapper(UserConverter.class), mock(CommandIdempotencyService.class), mock(OrganizationEventService.class));
     }
 
@@ -297,7 +296,7 @@ public class NativeSecurityContractTest {
                             top.egon.cola.archetype.source.web.adapter.handler.OrganizationGraphQlExceptionResolver.class)
                     .withBean("defaultValidator", jakarta.validation.Validator.class, () -> security.validator)
                     .withBean("userResolver", UserResolver.class, () -> new UserResolver(security.fields, security.properties,
-                            realReadManage(users, security), mock(top.egon.cola.archetype.source.web.application.user.manage.RoleManage.class),
+                            realReadManage(users), mock(top.egon.cola.archetype.source.web.application.user.manage.RoleManage.class),
                             mock(top.egon.cola.archetype.source.web.application.user.manage.PermissionManage.class)))
                     .run(context -> {
                         assertThat(context).hasNotFailed();
@@ -336,9 +335,9 @@ public class NativeSecurityContractTest {
                         HttpMessageConvertersAutoConfiguration.class))
                 .withUserConfiguration(NativeHttpSecurityConfiguration.class,
                         top.egon.cola.archetype.source.web.adapter.handler.OrganizationGlobalExceptionHandler.class)
-                .withBean("userManage", UserManage.class, () -> realReadManage(users, security))
+                .withBean("userManage", UserManage.class, () -> realReadManage(users))
                 .withBean("userController", UserController.class,
-                        () -> new UserController(security.fields, security.properties, realReadManage(users, security), Mappers.getMapper(UserAdapterConverter.class)))
+                        () -> new UserController(security.fields, security.properties, realReadManage(users), Mappers.getMapper(UserAdapterConverter.class)))
                 .withBean("organizationAuthContextFilter", top.egon.cola.archetype.source.web.adapter.filter.OrganizationAuthContextFilter.class,
                         () -> new top.egon.cola.archetype.source.web.adapter.filter.OrganizationAuthContextFilter(security.mapper, "tenantId", "userId"))
                 .withBean("idpBearerAuthenticationFilter", IdpBearerAuthenticationFilter.class, () -> security.identityFilter)
@@ -361,7 +360,7 @@ public class NativeSecurityContractTest {
                         top.egon.cola.archetype.source.web.adapter.handler.OrganizationGraphQlExceptionResolver.class)
                 .withBean("defaultValidator", jakarta.validation.Validator.class, () -> security.validator)
                 .withBean("userResolver", UserResolver.class, () -> new UserResolver(security.fields, security.properties,
-                        realReadManage(users, security), mock(top.egon.cola.archetype.source.web.application.user.manage.RoleManage.class),
+                        realReadManage(users), mock(top.egon.cola.archetype.source.web.application.user.manage.RoleManage.class),
                         mock(top.egon.cola.archetype.source.web.application.user.manage.PermissionManage.class)));
     }
 

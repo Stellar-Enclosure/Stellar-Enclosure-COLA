@@ -5,8 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.web.application.teaching.manage.GradeManage;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.command.CreateGradeCommand;
 import top.egon.cola.archetype.source.web.application.teaching.pojo.convertor.GradeConverter;
@@ -22,7 +20,6 @@ import top.egon.cola.archetype.source.web.application.teaching.executor.query.Gr
 
 /** Grade use cases; caching and transport stay inside the domain service implementations. */
 @Service("gradeManage")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class GradeManageImpl implements GradeManage {
@@ -43,7 +40,6 @@ public class GradeManageImpl implements GradeManage {
     }
 
     @Override
-    @Transactional
     public GradeDetailResult createGrade(CreateGradeCommand command) {
         return createGradeCmdExe.execute(command);
     }

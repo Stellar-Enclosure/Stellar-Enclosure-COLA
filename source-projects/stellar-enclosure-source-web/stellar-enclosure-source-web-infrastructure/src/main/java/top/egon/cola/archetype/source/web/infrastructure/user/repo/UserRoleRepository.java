@@ -33,7 +33,6 @@ public class UserRoleRepository extends EgonColaRepository<UserRoleDAO, UserRole
     @Qualifier("userRoleDAO")
     private final UserRoleDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     public List<UserRolePO> selectByUserId(@Positive Long userId) {

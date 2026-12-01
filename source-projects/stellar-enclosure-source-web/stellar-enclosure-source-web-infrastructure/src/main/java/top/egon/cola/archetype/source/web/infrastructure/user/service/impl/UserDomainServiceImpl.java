@@ -14,6 +14,7 @@ import top.egon.cola.archetype.source.web.infrastructure.user.repo.RoleRepositor
 import top.egon.cola.archetype.source.web.infrastructure.user.repo.RolePermissionRepository;
 import top.egon.cola.archetype.source.web.infrastructure.user.repo.UserRepository;
 import top.egon.cola.archetype.source.web.infrastructure.user.repo.UserRoleRepository;
+import top.egon.cola.archetype.source.web.infrastructure.user.po.PermissionPO;
 import top.egon.cola.archetype.source.web.infrastructure.user.po.RolePO;
 import top.egon.cola.archetype.source.web.infrastructure.user.po.RolePermissionPO;
 import top.egon.cola.archetype.source.web.infrastructure.user.po.UserPO;
@@ -23,15 +24,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
 @Slf4j
-@Validated
 @Service("userDomainService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class UserDomainServiceImpl
@@ -58,7 +57,6 @@ public class UserDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public User save(User user) {
         UserPO po = userConverter.toTarget(user);
         UserPO existing = userRepository.getById(po.getId());
@@ -93,7 +91,6 @@ public class UserDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Role saveRole(Role role) {
         RolePO po = roleConverter.toTarget(role);
         saveRoleRow(po);
@@ -104,20 +101,22 @@ public class UserDomainServiceImpl
     }
 
     private User restore(UserPO userPO) {
-        List<RoleCode> roleCodes = userRoleRepository.selectByUserId(userPO.getId()).stream()
+        List<Long> roleIds = userRoleRepository.selectByUserId(userPO.getId()).stream()
                 .map(UserRolePO::getRoleId)
-                .map(roleRepository::getById)
-                .filter(java.util.Objects::nonNull)
+                .toList();
+        List<RoleCode> roleCodes = roleRepository.listByIds(roleIds).stream()
+                .sorted(Comparator.comparing(RolePO::getId))
                 .map(role -> new RoleCode(role.getCode()))
                 .toList();
         return userConverter.toEntity(userPO, roleCodes);
     }
 
     private Role restoreRole(RolePO rolePO) {
-        List<PermissionCode> permissionCodes = rolePermissionRepository.selectByRoleId(rolePO.getId()).stream()
+        List<Long> permissionIds = rolePermissionRepository.selectByRoleId(rolePO.getId()).stream()
                 .map(RolePermissionPO::getPermissionId)
-                .map(permissionRepository::getById)
-                .filter(java.util.Objects::nonNull)
+                .toList();
+        List<PermissionCode> permissionCodes = permissionRepository.listByIds(permissionIds).stream()
+                .sorted(Comparator.comparing(PermissionPO::getId))
                 .map(permission -> new PermissionCode(permission.getCode()))
                 .toList();
         return roleConverter.toEntity(rolePO, permissionCodes);

@@ -26,6 +26,9 @@ import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaComplexT
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaShardingStrategyFactory;
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaSingleTableShardingStrategy;
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaStandardTenantIdShardingStrategy;
+import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaTechnicalGroupShardingStrategy;
+import top.egon.cola.component.outbox.migration.OutboxStorageTopology;
+import top.egon.cola.component.outbox.persistence.OutboxShardRouting;
 
 import top.egon.cola.component.tianshu.configdata.DdcConfigDataLoader;
 import top.egon.cola.component.tianshu.format.DdcConfigCanonicalJson;
@@ -34,7 +37,9 @@ import top.egon.cola.component.tianshu.model.config.DdcConfigBaselineVO;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,18 +52,7 @@ class ShardingReadwriteConfigurationTest {
             var validation = new ValidationUtils(validators.getValidator());
             for (String profile : new String[]{"dev", "test", "prod"}) {
                 try (var context = new AnnotationConfigApplicationContext()) {
-                    TestPropertyValues.of(
-                            "spring.profiles.active=" + profile + ",readwrite",
-                            "APP_DATASOURCE_MODE=SHARDING",
-                            "ORGANIZATION_SHARDING_USERNAME=test",
-                            "ORGANIZATION_SHARDING_PASSWORD=test",
-                            "ORGANIZATION_SHARDING_MASTER_DATA_URL=jdbc:postgresql://localhost/master",
-                            "ORGANIZATION_SHARDING_MASTER_DATA_REPLICA_URL=jdbc:postgresql://localhost/master_replica",
-                            "ORGANIZATION_SHARDING_SHARD_0_URL=jdbc:postgresql://localhost/shard_0",
-                            "ORGANIZATION_SHARDING_SHARD_0_REPLICA_URL=jdbc:postgresql://localhost/shard_0_replica",
-                            "ORGANIZATION_SHARDING_SHARD_1_URL=jdbc:postgresql://localhost/shard_1",
-                            "ORGANIZATION_SHARDING_SHARD_1_REPLICA_URL=jdbc:postgresql://localhost/shard_1_replica"
-                    ).applyTo(context);
+                    applyDatasourceProperties(context, profile + ",readwrite");
                     if ("prod".equals(profile)) {
                         TestPropertyValues.of(
                                 "TIANSHU_CONFIG_ENABLED=false",
@@ -129,6 +123,75 @@ class ShardingReadwriteConfigurationTest {
                 }
             }
         }
+    }
+
+    @Test
+    void outboxOverlayCoversTheNativeRoutesAndRecognizesThePriorBusinessTopology() {
+        try (var before = new AnnotationConfigApplicationContext();
+             var after = new AnnotationConfigApplicationContext();
+             var validators = Validation.buildDefaultValidatorFactory()) {
+            applyDatasourceProperties(before, "test,readwrite");
+            applyDatasourceProperties(after, "test,readwrite,outbox");
+            TestPropertyValues.of("organization.integrations.rabbit.enabled=true").applyTo(after);
+            var initializer = new ConfigDataApplicationContextInitializer();
+            initializer.initialize(before);
+            initializer.initialize(after);
+            var validation = new ValidationUtils(validators.getValidator());
+            var beforeTopology = topology(before, validation);
+            var afterTopology = topology(after, validation);
+            var binder = Binder.get(after.getEnvironment());
+            var sharding = binder.bind(EgonColaShardingProperties.PREFIX, Bindable.of(EgonColaShardingProperties.class)).get();
+            assertThat(OutboxStorageTopology.primaries(sharding)).containsOnlyKeys("master_data", "shard_0", "shard_1");
+            OutboxShardRouting.requireQueueProfiles(afterTopology.profiles());
+            var profiles = new TreeMap<>(afterTopology.profiles());
+            var ddl = binder.bind(EgonColaMybatisPlusProperties.PREFIX, Bindable.of(EgonColaMybatisPlusProperties.class)).get().getDdl();
+            var technicalRoutes = List.of("egon_cola_outbox_message", "egon_cola_outbox_queue_member",
+                    "egon_cola_outbox_queue_lease", "ddl_history");
+            assertThat(ddl.getPreviousRouteExclusions()).containsExactly(technicalRoutes);
+            technicalRoutes.forEach(profiles::remove);
+            assertThat(EgonColaShardingTopologyValidator.fingerprint(profiles, afterTopology.schemas()))
+                    .isEqualTo(beforeTopology.fingerprint());
+            assertThat(ddl.getTargets()).hasSize(6);
+            assertThat(ddl.getTargets().stream().filter(target -> target.schema().equals("egon_outbox")))
+                    .hasSize(3).allMatch(target -> target.manifestResource().equals("classpath:db/egon-outbox-mp/manifest.json"));
+            assertThat(before.getEnvironment().getProperty("egon.cola.component.transactional-outbox.enabled", Boolean.class)).isFalse();
+            assertThat(after.getEnvironment().getProperty("egon.cola.component.transactional-outbox.enabled", Boolean.class)).isTrue();
+            String initializeOutboxDdl = "egon.cola.component.transactional-outbox.storage.mp.auto-initialize-ddl";
+            assertThat(after.getEnvironment().getProperty(initializeOutboxDdl, Boolean.class)).isFalse();
+            var migration = TestPropertyValues.of("EGON_MP_AUTO_MIGRATE=true");
+            migration.applyTo(after);
+            assertThat(after.getEnvironment().getProperty(initializeOutboxDdl, Boolean.class)).isTrue();
+            assertThat(after.getEnvironment().getProperty("spring.rabbitmq.publisher-confirm-type")).isEqualTo("correlated");
+            assertThat(after.getEnvironment().getProperty("spring.rabbitmq.publisher-returns", Boolean.class)).isTrue();
+            assertThat(after.getEnvironment().getProperty("spring.rabbitmq.template.mandatory", Boolean.class)).isTrue();
+        }
+    }
+
+    private static EgonColaShardingTopologyValidator.TopologyBO topology(
+            AnnotationConfigApplicationContext context, ValidationUtils validation) {
+        var sharding = Binder.get(context.getEnvironment())
+                .bind(EgonColaShardingProperties.PREFIX, Bindable.of(EgonColaShardingProperties.class)).get();
+        var loader = new EgonColaShardingYamlLoader(new EgonColaShardingStrategyFactory(validation, Map.of(
+                "SINGLE", new EgonColaSingleTableShardingStrategy(),
+                "STANDARD_TENANT_ID", new EgonColaStandardTenantIdShardingStrategy(),
+                "TECHNICAL_GROUP", new EgonColaTechnicalGroupShardingStrategy())),
+                new DefaultResourceLoader(), context.getEnvironment());
+        return new EgonColaShardingTopologyValidator(validation).validate(sharding, loader.load(sharding));
+    }
+
+    private static void applyDatasourceProperties(AnnotationConfigApplicationContext context, String profiles) {
+        TestPropertyValues.of(
+                "spring.profiles.active=" + profiles,
+                "APP_DATASOURCE_MODE=SHARDING",
+                "ORGANIZATION_SHARDING_USERNAME=test",
+                "ORGANIZATION_SHARDING_PASSWORD=test",
+                "ORGANIZATION_SHARDING_MASTER_DATA_URL=jdbc:postgresql://localhost/master",
+                "ORGANIZATION_SHARDING_MASTER_DATA_REPLICA_URL=jdbc:postgresql://localhost/master_replica",
+                "ORGANIZATION_SHARDING_SHARD_0_URL=jdbc:postgresql://localhost/shard_0",
+                "ORGANIZATION_SHARDING_SHARD_0_REPLICA_URL=jdbc:postgresql://localhost/shard_0_replica",
+                "ORGANIZATION_SHARDING_SHARD_1_URL=jdbc:postgresql://localhost/shard_1",
+                "ORGANIZATION_SHARDING_SHARD_1_REPLICA_URL=jdbc:postgresql://localhost/shard_1_replica"
+        ).applyTo(context);
     }
 
     private static Path writeBaseline(Path temporary) throws Exception {

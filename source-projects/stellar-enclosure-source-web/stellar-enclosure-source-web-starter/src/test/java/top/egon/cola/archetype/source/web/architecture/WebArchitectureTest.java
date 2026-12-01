@@ -1,63 +1,64 @@
-package architecture;
+package top.egon.cola.archetype.source.web.architecture;
 
+import com.baomidou.mybatisplus.annotation.TableName;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.type.classreading.CachingMetadataReaderFactory;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ClassUtils;
+import top.egon.cola.component.common.mybatis.extension.EgonColaMapper;
+import top.egon.cola.component.common.mybatis.extension.EgonColaRepository;
+import top.egon.cola.component.common.mybatis.model.EgonModel;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies the generated Web persistence ownership contract before the JPA migration is complete.
- */
+/** Verifies the compiled persistence classes and their ownership in the Web template. */
 class WebArchitectureTest {
 
     @Test
-    void uses_common_persistence_contract_in_infrastructure() throws IOException {
-        Path infrastructureRoot;
-        try (Stream<Path> siblings = Files.list(Path.of(".."))) {
-            infrastructureRoot = siblings
-                    .filter(Files::isDirectory)
-                    .filter(path -> path.getFileName().toString().endsWith("-infrastructure"))
-                    .map(path -> path.resolve("src/main/java"))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "generated infrastructure source root is missing"));
-        }
-        List<Path> javaFiles;
-        try (Stream<Path> paths = Files.walk(infrastructureRoot)) {
-            javaFiles = paths.filter(path -> path.toString().endsWith(".java")).toList();
-        }
-        String source = javaFiles.stream()
-                .map(WebArchitectureTest::read)
-                .reduce("", String::concat);
-        assertTrue(source.contains("extends EgonModel<"));
-        assertTrue(source.contains("extends EgonColaMapper<"));
-        assertFalse(source.contains("extends EgonColaServiceImpl<"));
-        assertFalse(source.contains("JpaRepository"));
-        assertFalse(source.contains("repo.mapper"));
-        assertEquals(8, javaFiles.stream()
-                .filter(path -> path.getFileName().toString().endsWith("PO.java"))
-                .count());
-        assertEquals(8, javaFiles.stream()
-                .filter(path -> path.getFileName().toString().endsWith("DAO.java"))
-                .count());
-        assertEquals(4, javaFiles.stream()
-                .filter(path -> path.getFileName().toString().endsWith("DomainServiceImpl.java"))
-                .count());
+    void usesCommonPersistenceContractsInInfrastructure() throws Exception {
+        List<Class<?>> classes = infrastructureClasses();
+        assertThat(typesNamed(classes, "PO")).hasSize(8).allSatisfy(type -> {
+            assertThat(EgonModel.class.isAssignableFrom(type)).as(type.getName()).isTrue();
+            assertThat(type.getPackageName()).endsWith(".po");
+            assertThat(type.getAnnotation(TableName.class)).isNotNull();
+        });
+        assertThat(typesNamed(classes, "DAO")).hasSize(8).allSatisfy(type -> {
+            assertThat(EgonColaMapper.class.isAssignableFrom(type)).as(type.getName()).isTrue();
+            assertThat(type.getPackageName()).endsWith(".dao");
+        });
+        assertThat(typesNamed(classes, "Repository")).hasSize(8).allSatisfy(type ->
+                assertThat(EgonColaRepository.class.isAssignableFrom(type)).as(type.getName()).isTrue());
+        assertThat(typesNamed(classes, "DomainServiceImpl")).hasSize(4).allSatisfy(type -> {
+            assertThat(type.getSuperclass()).isEqualTo(Object.class);
+            assertThat(type.getInterfaces()).anySatisfy(contract ->
+                    assertThat(contract.getPackageName()).contains(".domain."));
+            assertThat(type.getAnnotation(Transactional.class)).isNull();
+            assertThat(type.getDeclaredMethods()).allSatisfy(method ->
+                    assertThat(method.getAnnotation(Transactional.class)).as(method.getName()).isNull());
+        });
     }
 
-    private static String read(Path path) {
-        try {
-            return Files.readString(path, StandardCharsets.UTF_8);
-        } catch (IOException failure) {
-            throw new IllegalStateException("cannot read generated source " + path, failure);
+    private List<Class<?>> infrastructureClasses() throws Exception {
+        String testPackage = getClass().getPackageName();
+        String basePackage = testPackage.substring(0, testPackage.lastIndexOf('.')) + ".infrastructure";
+        var resolver = new PathMatchingResourcePatternResolver(getClass().getClassLoader());
+        var readers = new CachingMetadataReaderFactory(resolver);
+        var classes = new ArrayList<Class<?>>();
+        for (var resource : resolver.getResources("classpath*:"
+                + ClassUtils.convertClassNameToResourcePath(basePackage) + "/**/*.class")) {
+            var metadata = readers.getMetadataReader(resource).getClassMetadata();
+            if (metadata.isIndependent()) {
+                classes.add(Class.forName(metadata.getClassName(), false, resolver.getClassLoader()));
+            }
         }
+        return classes;
+    }
+
+    private static List<Class<?>> typesNamed(List<Class<?>> classes, String suffix) {
+        return classes.stream().filter(type -> type.getSimpleName().endsWith(suffix)).toList();
     }
 }

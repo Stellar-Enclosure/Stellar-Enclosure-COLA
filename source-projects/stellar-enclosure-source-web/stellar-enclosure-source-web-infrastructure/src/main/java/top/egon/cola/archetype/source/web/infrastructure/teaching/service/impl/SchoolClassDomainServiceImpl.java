@@ -22,15 +22,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
 import java.util.List;
 import java.util.Optional;
 
 @Slf4j
-@Validated
 @Service("schoolClassDomainService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class SchoolClassDomainServiceImpl
@@ -59,7 +56,7 @@ public class SchoolClassDomainServiceImpl
     public Optional<Grade> findGradeByCode(GradeCode code) {
         return Optional.ofNullable(gradeRepository.selectByCode(code.value()))
                 .map(grade -> new Grade(grade.getId(), GradeCode.create(grade.getCode()),
-                        grade.getName(), GradeStatus.valueOf(grade.getStatus())));
+                        grade.getName(), GradeStatus.fromExternalCode(grade.getStatus())));
     }
 
     @Override
@@ -74,7 +71,6 @@ public class SchoolClassDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public SchoolClass save(SchoolClass schoolClass) {
         SchoolClassPO po = converter.toTarget(schoolClass);
         SchoolClassPO existing = schoolClassRepository.getById(po.getId());
@@ -92,7 +88,6 @@ public class SchoolClassDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public void addUser(Long gradeId, SchoolClassId schoolClassId, UserId userId) {
         SchoolClassUserPO po = SchoolClassUserPO.builder().gradeId(gradeId)
                 .schoolClassId(schoolClassId.value()).userId(userId.value()).build();

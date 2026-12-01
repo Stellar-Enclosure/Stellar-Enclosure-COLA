@@ -59,8 +59,27 @@ assert !root.properties.'evaluation-facade.artifact-id'.text()
 assert !root.properties.'evaluation-facade.version'.text()
 assert !root.properties.'evaluation-facade.package'.text()
 def infra = new File(project, "${artifact}-infrastructure")
-assert !new File(infra, 'pom.xml').text.contains('evaluation-facade')
+def infraPomFile = new File(infra, 'pom.xml')
+assert !infraPomFile.text.contains('evaluation-facade')
 assert !new File(project, 'pom.xml').text.contains('__NO_PEER_FACADE__')
+def outboxArtifact = 'stellar-enclosure-component-transactional-outbox-starter'
+assert !root.properties.'stellar-enclosure.outbox.version'.text(): 'Outbox version property must be inherited'
+def managedOutbox = root.dependencyManagement.dependencies.dependency.findAll {
+    it.groupId.text() == 'top.egon' && it.artifactId.text() == outboxArtifact
+}
+assert managedOutbox.size() == 1 && managedOutbox[0].version.text() == '${stellar-enclosure.outbox.version}'
+def infraPom = new XmlSlurper(false, false).parse(infraPomFile)
+def outboxDependency = infraPom.dependencies.dependency.find {
+    it.groupId.text() == 'top.egon' && it.artifactId.text() == outboxArtifact
+}
+assert outboxDependency && !outboxDependency.version.text(): 'Infrastructure must inherit the Web project Outbox version'
+def releasedArchive = new File(project, "${artifact}-starter/target").listFiles()?.find {
+    it.name.endsWith('.jar') && !it.name.endsWith('-sources.jar') && !it.name.endsWith('-javadoc.jar')
+}
+assert releasedArchive: 'Expected packaged standalone runtime'
+new java.util.jar.JarFile(releasedArchive).withCloseable { archive ->
+    assert archive.getJarEntry("BOOT-INF/lib/${outboxArtifact}-0.0.2-SNAPSHOT.jar")
+}
 def java = new File(infra, 'src/main/java')
 def peerSources = []
 java.eachFileRecurse { file -> if (file.isFile() && (file.path.contains('/client/evaluation/') || file.name == 'EvaluationQueryServiceImpl.java')) peerSources << file }
