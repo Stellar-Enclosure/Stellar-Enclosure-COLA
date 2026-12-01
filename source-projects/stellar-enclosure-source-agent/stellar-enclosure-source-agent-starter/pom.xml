@@ -12,15 +12,6 @@
     <artifactId>stellar-enclosure-source-agent-starter</artifactId>
     <packaging>jar</packaging>
     <name>stellar-enclosure-source-agent-starter</name>
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>top.egon</groupId>
-                <artifactId>stellar-enclosure-tianquan-jianshen-starter</artifactId>
-                <version>${stellar-enclosure.tianquan-jianshen.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -74,7 +65,6 @@
         </dependency>
     </dependencies>
     <properties>
-        <stellar-enclosure.tianquan-jianshen.version>0.0.1</stellar-enclosure.tianquan-jianshen.version>
     </properties>
 
     <build>
@@ -133,7 +123,6 @@
             <plugin>
                 <groupId>top.egon</groupId>
                 <artifactId>stellar-enclosure-component-bytecode-architecture-maven-plugin</artifactId>
-                <version>${stellar-enclosure.version}</version>
                 <configuration>
                     <unknownLayerPolicy>FAIL</unknownLayerPolicy>
                     <packageMappings>

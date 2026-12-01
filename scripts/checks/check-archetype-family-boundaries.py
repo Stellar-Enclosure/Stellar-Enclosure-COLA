@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Open/Agent declarations separately from optional resolved runtime trees."""
+"""Check Java source boundaries and optionally inspect the resolved Agent runtime."""
 
 import argparse
 import hashlib
@@ -12,12 +12,7 @@ import xml.etree.ElementTree as ET
 
 
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
-FAMILIES = ("light-open", "service-open", "web-open", "agent")
-COMMON = {
-    ("top.egon", "stellar-enclosure-component-common-id-starter"),
-    ("top.egon", "stellar-enclosure-component-common-mybatis-plus-sharding-jdbc-ext-spring-boot-starter"),
-    ("top.egon", "stellar-enclosure-component-dynamic-thread-pool-starter"),
-}
+FAMILIES = ("light", "service", "web", "agent")
 RETIRED_DISCOVERY = {
     ("org.springframework.cloud", "spring-cloud-starter-bootstrap"),
     ("com.alibaba.cloud", "spring-cloud-starter-alibaba-nacos-discovery"),
@@ -30,7 +25,7 @@ AI = {
 }
 CORE = ("top.egon", "stellar-enclosure-component-common-core")
 SHARED_FACADES = frozenset({"egon-cola-organization-facade", "egon-cola-evaluation-facade"})
-FACADE_FAMILIES = ("service", "web", "service-open", "web-open")
+FACADE_FAMILIES = ("service", "web")
 
 
 def value(node, name):
@@ -63,30 +58,19 @@ AGENT_TECHNICAL_RUNTIME = AGENT_TECHNICAL | {
 }
 
 
-def violations(family, coordinates, runtime=False):
+def agent_violations(coordinates, runtime=False):
     failures = []
     for group, artifact in sorted(coordinates):
-        approved = family == "agent" and (group, artifact) in (AGENT_TECHNICAL_RUNTIME if runtime else AGENT_TECHNICAL)
+        approved = (group, artifact) in (AGENT_TECHNICAL_RUNTIME if runtime else AGENT_TECHNICAL)
         retired_discovery = (group, artifact) in RETIRED_DISCOVERY or group.startswith("com.alibaba.nacos") or "nacos" in artifact
-        if retired_discovery or (native((group, artifact)) and not approved) or (family == "agent" and (
-                group.startswith(("org.apache.dubbo", "com.alibaba.nacos"))
+        if retired_discovery or (native((group, artifact)) and not approved) or (
+                group.startswith("org.apache.dubbo")
                 or (group.startswith("org.apache.shardingsphere") and not runtime)
-                or "nacos" in artifact or (group == "top.egon" and artifact.endswith("-admin")))):
-            failures.append(f"{family}: forbidden runtime dependency {group}:{artifact}")
-    required = AI | {CORE} if family == "agent" else COMMON
-    if family == "light-open" or runtime:
-        required = required | {CORE}
-    if family in ("light-open", "web-open"):
-        required = required | {("org.springdoc", "springdoc-openapi-starter-webmvc-ui")}
-    if family in ("service-open", "web-open"):
-        required = required | {("org.apache.dubbo", "dubbo-spring-boot-starter"),
-                               ("com.google.protobuf", "protobuf-java")}
-        required = required | {("io.grpc", "grpc-api" if runtime or family == "service-open" else "grpc-stub")}
-    for group, artifact in sorted(required - coordinates):
-        failures.append(f"{family}: missing required dependency {group}:{artifact}")
-    if family == "light-open" and any(g.startswith("org.apache.dubbo") for g, _ in coordinates):
-        failures.append("light-open: existing source does not consume Dubbo")
-    if family == "agent" and runtime and not any(g == "com.google.adk" for g, _ in coordinates):
+                or (group == "top.egon" and artifact.endswith("-admin"))):
+            failures.append(f"agent: forbidden runtime dependency {group}:{artifact}")
+    for group, artifact in sorted((AI | {CORE}) - coordinates):
+        failures.append(f"agent: missing required dependency {group}:{artifact}")
+    if runtime and not any(g == "com.google.adk" for g, _ in coordinates):
         failures.append("agent: resolved Agent Flow runtime must retain Google ADK")
     return failures
 
@@ -125,6 +109,12 @@ def persistence_violations(root, family):
         if family == "light":
             expected_scripts.append(("20261015_001", "db/egon-mp/V20261015_001__scope_user_uniqueness_to_tenant.sql"))
         expected_scripts.append(("20261027_001", "db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql"))
+        forward_migrations = {
+        }
+        if family in forward_migrations:
+            expected_scripts.append(("20261201_001", forward_migrations[family]))
+            expected_scripts.append(("20261201_002",
+                                     "db/egon-mp/V20261201_002__prepare_transactional_outbox_schema.sql"))
         if manifest.get("family") != family or [(s.get("version"), s.get("path")) for s in scripts] != expected_scripts:
             failures.append(f"{family}: incorrect managed DDL manifest")
         for script in scripts:
@@ -165,6 +155,12 @@ def module_violations(pom, family):
     return []
 
 
+def retired_family_violations(root):
+    return [f"retired Open archetype path: {path.relative_to(root)}"
+            for directory in ("source-projects", "definitions")
+            for path in sorted((root / directory).glob("*-open"))]
+
+
 def cqers_violations(root, family):
     """Check real application inputs, matching executors and their entry-point calls."""
     failures = []
@@ -203,27 +199,24 @@ def cqers_violations(root, family):
 
 
 def self_test():
-    light = COMMON | {CORE, ("org.springdoc", "springdoc-openapi-starter-webmvc-ui")}
-    assert not violations("light-open", light)
-    assert violations("light-open", light | RETIRED_DISCOVERY), "retired discovery must fail"
-    assert violations("light-open", light - {CORE}), "missing Common must fail"
-    assert violations("light-open", light | {("top.egon", "stellar-enclosure-component-rpc-starter")}), "native starter must fail"
-    assert not violations("agent", AI | {CORE, ("io.grpc", "grpc-core")}), "ADK gRPC is permitted"
-    assert violations("agent", AI | {CORE, ("org.apache.shardingsphere", "shardingsphere-jdbc")})
-    assert not violations("agent", AI | {CORE, ("com.google.adk", "google-adk"),
-                                        ("org.apache.shardingsphere", "shardingsphere-jdbc")}
-                          | AGENT_TECHNICAL_RUNTIME, runtime=True), "MP-owned ShardingSphere runtime stays allowed"
-    assert not violations("agent", AI | {CORE} | AGENT_TECHNICAL), "approved Agent SDK owners pass"
+    assert agent_violations(AI), "missing Common must fail"
+    assert agent_violations(AI | {CORE} | RETIRED_DISCOVERY), "retired discovery must fail"
+    assert agent_violations(AI | {CORE, ("top.egon", "stellar-enclosure-component-rpc-starter")}), "undeclared native integration must fail"
+    assert not agent_violations(AI | {CORE, ("io.grpc", "grpc-core")}), "ADK gRPC is permitted"
+    assert agent_violations(AI | {CORE, ("org.apache.shardingsphere", "shardingsphere-jdbc")})
+    assert not agent_violations(AI | {CORE, ("com.google.adk", "google-adk"),
+                                     ("org.apache.shardingsphere", "shardingsphere-jdbc")}
+                                | AGENT_TECHNICAL_RUNTIME, runtime=True), "MP-owned ShardingSphere runtime stays allowed"
+    assert not agent_violations(AI | {CORE} | AGENT_TECHNICAL), "approved Agent SDK owners pass"
     for retired in ("stellar-enclosure-component-rpc-tianshu-adapter", "stellar-enclosure-tianshu-http-registration-starter"):
-        assert violations("agent", AI | {CORE} | AGENT_TECHNICAL | {("top.egon", retired)}), retired
-    assert violations("agent", AI | {CORE, ("top.egon", "stellar-enclosure-tianshu-admin")}), "Agent admin dependency fails"
-    assert violations("agent", AI | {CORE, ("top.egon", "stellar-enclosure-tianquan-jianshen-admin")}), "Agent identity admin dependency fails"
-    assert violations("web-open", COMMON | {CORE} | AGENT_TECHNICAL), "Open restrictions remain unchanged"
+        assert agent_violations(AI | {CORE} | AGENT_TECHNICAL | {("top.egon", retired)}), retired
+    assert agent_violations(AI | {CORE, ("top.egon", "stellar-enclosure-tianshu-admin")}), "Agent admin dependency fails"
+    assert agent_violations(AI | {CORE, ("top.egon", "stellar-enclosure-tianquan-jianshen-admin")}), "Agent identity admin dependency fails"
     pom = ET.fromstring('<project xmlns="http://maven.apache.org/POM/4.0.0"><dependencyManagement><dependencies><dependency><groupId>top.egon</groupId><artifactId>stellar-enclosure-component-rpc-starter</artifactId></dependency></dependencies></dependencyManagement></project>')
     assert not declarations(pom), "managed dependencies must not become runtime edges"
     assert runtime_coordinates('[INFO] +- io.grpc:grpc-core:jar:1.76.2:compile') == {("io.grpc", "grpc-core")}
     assert shared_facade_violations({("top.egon", "egon-cola-organization-facade")}), "shared facade must fail"
-    assert not shared_facade_violations(light), "owned facade coordinates must pass"
+    assert not shared_facade_violations({("top.egon.internal.archetype.source", "stellar-enclosure-source-web-facade")}), "owned facade coordinates must pass"
     agent = ET.fromstring('<project xmlns="http://maven.apache.org/POM/4.0.0"><artifactId>fixture-agent</artifactId><modules>'
                           + ''.join('<module>fixture-agent-' + suffix + '</module>' for suffix in
                                     ("common", "domain", "application", "infrastructure", "adapter", "starter"))
@@ -232,6 +225,10 @@ def self_test():
     ET.SubElement(agent.find("m:modules", NS), "{" + NS["m"] + "}module").text = "fixture-agent-extra"
     assert module_violations(agent, "agent"), "extra module must fail"
     with tempfile.TemporaryDirectory(prefix="cqers-check-") as temp:
+        assert not retired_family_violations(Path(temp))
+        retired = Path(temp) / "definitions/stellar-enclosure-archetype-light-open"
+        retired.mkdir(parents=True)
+        assert retired_family_violations(Path(temp)), "retired Open family must fail"
         fixture = Path(temp) / "src/main/java/example/application/user"
         model = fixture / "pojo/command/CreateUserCommand.java"
         model.parent.mkdir(parents=True)
@@ -251,34 +248,33 @@ def self_test():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
-    parser.add_argument("--runtime-trees", type=Path, help="Directory containing <family>.txt Maven runtime trees")
-    parser.add_argument("--effective-poms", type=Path, help="Directory containing <family>.xml effective reactor POMs")
+    parser.add_argument("--runtime-trees", type=Path, help="Directory containing the Agent Maven runtime tree as agent.txt")
+    parser.add_argument("--effective-poms", type=Path, help="Directory containing the Agent effective reactor POM as agent.xml")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     self_test()
     if args.self_test:
         return 0
-    failures = []
+    failures = retired_family_violations(args.root)
+    agent = args.root / "source-projects" / "stellar-enclosure-source-agent"
+    coords = set()
+    for path in [agent / "pom.xml", *sorted(agent.glob("*/pom.xml"))]:
+        declared = declarations(ET.parse(path).getroot())
+        coords.update(declared)
+        for coordinate in declared & AGENT_TECHNICAL:
+            if not path.parent.name.endswith("-starter") and not (
+                    path.parent.name.endswith("-adapter") and coordinate[1] == "stellar-enclosure-tianquan-jianshen-starter"):
+                failures.append(f"agent: technical SDK in wrong module {path.parent.name}: {coordinate[1]}")
+    failures.extend(agent_violations(coords))
+    if args.effective_poms:
+        effective = ET.parse(args.effective_poms / "agent.xml").getroot()
+        projects = [effective] if effective.tag.endswith("project") else effective.findall("m:project", NS)
+        failures.extend(agent_violations(set().union(*(declarations(p) for p in projects))))
+    if args.runtime_trees:
+        text = (args.runtime_trees / "agent.txt").read_text()
+        failures.extend(agent_violations(runtime_coordinates(text), runtime=True))
+    print(f"CHECK agent: {len(coords)} declared runtime coordinates; managed BOMs excluded")
     for family in FAMILIES:
-        root = args.root / "source-projects" / ("stellar-enclosure-source-" + family)
-        poms = [ET.parse(p).getroot() for p in [root / "pom.xml", *sorted(root.glob("*/pom.xml"))]]
-        coords = set().union(*(declarations(p) for p in poms))
-        if family == "agent":
-            for path in [root / "pom.xml", *sorted(root.glob("*/pom.xml"))]:
-                for coordinate in declarations(ET.parse(path).getroot()) & AGENT_TECHNICAL:
-                    if not path.parent.name.endswith("-starter") and not (
-                            path.parent.name.endswith("-adapter") and coordinate[1] == "stellar-enclosure-tianquan-jianshen-starter"):
-                        failures.append(f"agent: technical SDK in wrong module {path.parent.name}: {coordinate[1]}")
-        failures.extend(violations(family, coords))
-        if args.effective_poms:
-            effective = ET.parse(args.effective_poms / (family + ".xml")).getroot()
-            projects = [effective] if effective.tag.endswith("project") else effective.findall("m:project", NS)
-            failures.extend(violations(family, set().union(*(declarations(p) for p in projects))))
-        if args.runtime_trees:
-            text = (args.runtime_trees / (family + ".txt")).read_text()
-            failures.extend(violations(family, runtime_coordinates(text), runtime=True))
-        print(f"CHECK {family}: {len(coords)} declared runtime coordinates; managed BOMs excluded")
-    for family in ("light", "light-open", "service", "service-open", "web", "web-open", "agent"):
         source = args.root / "source-projects" / ("stellar-enclosure-source-" + family)
         failures.extend(module_violations(ET.parse(source / "pom.xml").getroot(), family))
         failures.extend(persistence_violations(source, family))
@@ -289,7 +285,7 @@ def main():
         print("ERROR: " + failure, file=sys.stderr)
     if failures:
         return 1
-    print("PASS: Open compatibility and Agent minimal dependency boundaries")
+    print("PASS: Java archetype structure and Agent dependency boundaries")
     return 0
 
 

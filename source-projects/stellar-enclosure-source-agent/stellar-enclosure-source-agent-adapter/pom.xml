@@ -12,15 +12,6 @@
     <artifactId>stellar-enclosure-source-agent-adapter</artifactId>
     <packaging>jar</packaging>
     <name>stellar-enclosure-source-agent-adapter</name>
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>top.egon</groupId>
-                <artifactId>stellar-enclosure-tianquan-jianshen-starter</artifactId>
-                <version>${stellar-enclosure.tianquan-jianshen.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -42,7 +33,6 @@
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
             <artifactId>swagger-annotations-jakarta</artifactId>
-            <version>${swagger.annotations.version}</version>
             <scope>provided</scope>
             <optional>true</optional>
         </dependency>
@@ -62,6 +52,5 @@
         </dependency>
     </dependencies>
     <properties>
-        <stellar-enclosure.tianquan-jianshen.version>0.0.1</stellar-enclosure.tianquan-jianshen.version>
     </properties>
 </project>

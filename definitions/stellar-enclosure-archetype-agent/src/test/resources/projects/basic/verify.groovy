@@ -67,13 +67,13 @@ def modules = ["common", "domain", "application", "infrastructure", "adapter", "
 def moduleNames = modules.collect { "${prefix}-${it}" }
 def rootPom = new XmlSlurper(false, false).parse(file("pom.xml"))
 assert rootPom.modules.module*.text() == moduleNames
-assert rootPom.properties.'java.version'.text() == "25"
-assert rootPom.properties.'spring-ai.version'.text() == "2.0.2"
-assert rootPom.properties.'stellar-enclosure.version'.text()
+['java.version', 'spring-ai.version', 'stellar-enclosure.version'].each { name ->
+    assert !rootPom.properties."${name}".text(): "Version must be inherited: ${name}"
+}
 assert rootPom.dependencies.dependency.size() == 0
 
 def rootPomText = file("pom.xml").getText("UTF-8")
-assert rootPomText.contains("spring-ai-bom")
+assert !rootPomText.contains("spring-ai-bom"): 'Spring AI BOM must be inherited'
 assert !rootPomText.contains("top.egon.internal.archetype.source")
 assert !rootPomText.contains("stellar-enclosure-source-agent")
 
@@ -149,6 +149,10 @@ new java.util.jar.JarFile(agentArchive).withCloseable { archive ->
  "spring-ai-pgvector-store-", "flyway-core-", "flyway-database-postgresql-", "postgresql-"].each { required ->
     assert agentLibraries.any { it.startsWith(required) }: "Missing Agent runtime library ${required}"
 }
+['spring-ai-model', 'spring-ai-openai', 'spring-ai-mcp', 'spring-ai-pgvector-store'].each { artifact ->
+    assert agentLibraries.contains("${artifact}-2.0.2.jar".toString()):
+            "Expected inherited Spring AI 2.0.2 runtime for ${artifact}"
+}
 ["nacos-", "dubbo-",
  "spring-cloud-starter-alibaba-nacos-"].each { forbidden ->
     assert !agentLibraries.any { it.startsWith(forbidden) }: "Forbidden Agent runtime library ${forbidden}"
@@ -161,7 +165,7 @@ def technicalArtifacts = [
     'stellar-enclosure-component-rpc-provider-starter', 'stellar-enclosure-component-rpc-consumer-starter',
     'stellar-enclosure-component-rpc-starter', 'stellar-enclosure-tianshu-starter'
 ]
-def technicalLibraries = technicalArtifacts.collect { it + '-' + rootPom.properties.'stellar-enclosure.version'.text() + '.jar' } as Set
+def technicalLibraries = technicalArtifacts.collect { it + '-' + rootPom.parent.version.text() + '.jar' } as Set
 agentLibraries.findAll { it.startsWith('stellar-enclosure-component-rpc-') || it.startsWith('stellar-enclosure-tianshu') }.each { library ->
     assert technicalLibraries.contains(library): "Unapproved Agent RPC/Tianshu runtime library ${library}"
 }
@@ -362,13 +366,17 @@ assert launchCheck.waitFor() == 0: launchOutput
 assert launchOutput.contains("spring.profiles.active = dev"): launchOutput
 assert launchOutput.contains("server.port = 8080"): launchOutput
 assert launchOutput.contains("spring.config.additional-location = optional:file:./config/override.yml"): launchOutput
+file("${prefix}-starter/target/classes/it/pkg/starter/DeepResearchApplication.class").withDataInputStream { input ->
+    assert input.readInt() == (int) 0xCAFEBABE
+    input.readUnsignedShort()
+    assert input.readUnsignedShort() == 69: 'The generated Agent must target Java 25'
+}
 true
 
 // Verify the released parent and the actual packaged runtime, separately from BOM management.
 def releasedParent = new XmlSlurper(false, false).parse(new File(projectDir, 'pom.xml'))
 assert releasedParent.parent.groupId.text() == 'top.egon'
 assert releasedParent.parent.artifactId.text() == 'stellar-enclosure-archetypes-parent'
-assert releasedParent.parent.version.text() == releasedParent.properties.'stellar-enclosure.version'.text()
 assert releasedParent.parent.version.text() ==~ /[0-9]+(?:\.[0-9]+)+(?:[-.][A-Za-z0-9]+)*/
 assert releasedParent.parent.relativePath.size() == 1 && !releasedParent.parent.relativePath.text()
 ['commons-lang3.version', 'commons.lang3.version', 'shardingsphere.version', 'dubbo.version',

@@ -461,7 +461,9 @@ test_reactor_cutover_mode() {
   local archetypes_pom="$REPO_ROOT/pom.xml"
   [[ -f "$archetypes_pom" ]] || fail "missing archetypes parent: ${archetypes_pom}"
   assert_module_list "$archetypes_pom" \
-    $'source-projects/stellar-enclosure-source-service/stellar-enclosure-source-service-facade\nsource-projects/stellar-enclosure-source-web/stellar-enclosure-source-web-facade\nsource-projects/stellar-enclosure-source-service-open/stellar-enclosure-source-service-open-facade\nsource-projects/stellar-enclosure-source-web-open/stellar-enclosure-source-web-open-facade'
+    $'source-projects/stellar-enclosure-source-service/stellar-enclosure-source-service-facade\nsource-projects/stellar-enclosure-source-web/stellar-enclosure-source-web-facade'
+  assert_module_list "$REPO_ROOT/source-projects/pom.xml" \
+    $'stellar-enclosure-source-light\nstellar-enclosure-source-service\nstellar-enclosure-source-web\nstellar-enclosure-source-agent'
   assert_file_contains "$archetypes_pom" '<id>generated-archetypes</id>' 'generated profile id'
   assert_file_contains "$archetypes_pom" '<module>.generated</module>' 'generated profile module'
   assert_file_not_contains "$archetypes_pom" '<activeByDefault>true</activeByDefault>' \
@@ -478,10 +480,10 @@ test_managed_machine_id_profiles() {
     '          lease-duration: ${EGON_ID_REDIS_LEASE_DURATION:5m}'
     '          renew-interval: ${EGON_ID_REDIS_RENEW_INTERVAL:1m}'
   )
-  for family in light light-open service service-open web web-open agent; do
+  for family in light service web agent; do
     resources="${REPO_ROOT}/source-projects/stellar-enclosure-source-${family}"
     case "$family" in
-      light|light-open) resources="$resources/src/main/resources" ;;
+      light) resources="$resources/src/main/resources" ;;
       *) resources="$resources/stellar-enclosure-source-${family}-starter/src/main/resources" ;;
     esac
     for profile in "$resources/application.yml" "$resources/application-dev.yml" "$resources/application-prod.yml"; do
@@ -554,62 +556,6 @@ test_native_workload_contracts() {
   done
 }
 
-test_open_kubernetes_discovery() {
-  local family module resources profile
-  for family in light-open service-open web-open; do
-    module="${REPO_ROOT}/source-projects/stellar-enclosure-source-${family}"
-    if [[ "$family" != light-open ]]; then
-      module="$module/stellar-enclosure-source-${family}-starter"
-    fi
-    resources="$module/src/main/resources"
-    if compgen -G "$resources/bootstrap*.yml" >/dev/null ||
-       grep -Eq 'nacos|spring-cloud-starter-bootstrap' "$module/pom.xml"; then
-      fail "Legacy discovery or bootstrap is still active in ${family}"
-    fi
-    assert_file_contains "$resources/application.yml" 'name: ${APP_NAME:' "${family} Config Data identity"
-    local workload="${REPO_ROOT}/source-projects/stellar-enclosure-source-${family}/deploy/kubernetes/workload.yaml"
-    assert_file_contains "$workload" 'file:/etc/stellar/runtime/application.yml' "${family} mounted Config Data"
-    assert_file_contains "$workload" 'port: management' "${family} protected probe"
-    if grep -Eq 'kind: (Ingress|Gateway|HTTPRoute)|type: (NodePort|LoadBalancer)|hostPort:|EGON_ID_MACHINE_ID' "$workload"; then
-      fail "Unsafe or retired deployment input in ${family}"
-    fi
-    if [[ -n "$(find "$(dirname "$(dirname "$workload")")" -type f \( -path '*/compose/*' -o -path '*/env/*' \) -print -quit)" ]]; then
-      fail "Legacy deployment bundle is still present in ${family}"
-    fi
-    if [[ "$family" == light-open ]]; then
-      if grep -q 'kind: GRPCRoute' "$workload"; then fail 'Light Open has no Triple provider'; fi
-      continue
-    fi
-    assert_file_contains "$workload" 'targetPort: 19099' "${family} closed Triple front fallback"
-    assert_file_contains "$workload" 'appProtocol: kubernetes.io/h2c' "${family} Triple frontend protocol"
-    python3 - "${REPO_ROOT}/source-projects/stellar-enclosure-source-${family}" "$workload" <<'PYOPEN'
-from pathlib import Path
-import re
-import sys
-project, workload = map(Path, sys.argv[1:])
-declared = set()
-for source in project.glob("**/src/main/proto/**/*.proto"):
-    content = source.read_text()
-    package = re.search(r"(?m)^package ([\w.]+);", content)
-    if package:
-        for service, block in re.findall(r"(?s)\bservice (\w+)\s*\{([^}]*)\}", content):
-            declared.update((package[1] + "." + service, method) for method in re.findall(r"\brpc\s+(\w+)\s*\(", block))
-matches = re.findall(r"(?m)^ +\- method: \{service: ([^,]+), method: (\w+)\}$", workload.read_text())
-assert declared and len(matches) == len(declared) and set(matches) == declared, f"Triple workload differs from {project.name} protobuf"
-PYOPEN
-    assert_file_contains "$resources/application.yml" 'address: N/A' "${family} registry-free Triple"
-    assert_file_contains "$resources/application.yml" 'name: tri' "${family} Triple protocol"
-    assert_file_contains "$resources/application.yml" 'qos-enable: false' "${family} no auxiliary listener"
-    for profile in dev prod; do
-      if [[ "$family" == service-open ]]; then
-        assert_file_contains "$resources/application-$profile.yml" 'triple-target: tri://${ORGANIZATION_TRIPLE_SERVICE}.${ORGANIZATION_TRIPLE_NAMESPACE}.svc.cluster.local:50051' 'Service Open direct Triple URL'
-      else
-        assert_file_contains "$resources/application-$profile.yml" 'grpc-target: dns:///${EVALUATION_TRIPLE_SERVICE}.${EVALUATION_TRIPLE_NAMESPACE}.svc.cluster.local:50051' 'Web Open direct h2c URL'
-      fi
-    done
-  done
-}
-
 test_native_security_verifiers() {
   local family verifier
   for family in light service web agent; do
@@ -634,7 +580,6 @@ main() {
   test_managed_machine_id_profiles
   test_native_transport_profiles
   test_native_workload_contracts
-  test_open_kubernetes_discovery
   test_native_security_verifiers
   local mode="${1:-unit}"
   case "$mode" in

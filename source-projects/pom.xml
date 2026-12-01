@@ -20,9 +20,6 @@
         <module>stellar-enclosure-source-light</module>
         <module>stellar-enclosure-source-service</module>
         <module>stellar-enclosure-source-web</module>
-        <module>stellar-enclosure-source-light-open</module>
-        <module>stellar-enclosure-source-service-open</module>
-        <module>stellar-enclosure-source-web-open</module>
         <module>stellar-enclosure-source-agent</module>
     </modules>
 </project>
