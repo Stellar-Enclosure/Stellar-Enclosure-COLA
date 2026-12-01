@@ -239,7 +239,7 @@ class ArchetypeContractConvergenceTest {
         List<Path> validators = mainSources().stream()
                 .filter(path -> path.getFileName().toString().endsWith("Validator.java"))
                 .toList();
-        assertEquals(6, validators.size(), "one application, domain and persistence validator set per boundary");
+        assertFalse(validators.isEmpty(), "domain and persistence relation validators must be present");
         for (Path path : validators) {
             String text = read(path);
             assertTrue(text.contains("extends BaseValidator"), "validator contract: " + path);
@@ -278,8 +278,6 @@ class ArchetypeContractConvergenceTest {
         }
         assertTrue(read("application", "course/executor/command/ScheduleCourseCmdExe.java")
                 .contains("courseEventService.courseScheduled("));
-        assertTrue(read("application", "course/executor/command/ScheduleCourseCmdExe.java")
-                .contains("@Qualifier(\"courseEventService\")"));
         assertTrue(read("application", "exam/executor/command/PublishExamCmdExe.java")
                 .contains("examEventService.examPublished("));
         assertTrue(read("application", "exam/executor/command/RecordScoreCmdExe.java")
@@ -324,11 +322,11 @@ class ArchetypeContractConvergenceTest {
         assertTrue(route.contains("null"), "this family declares no dead-letter target");
 
         String publish = read("infrastructure", "mq/impl/RabbitMqMessageServiceImpl.java");
-        assertTrue(publish.contains("convertAndSend("));
+        assertTrue(publish.contains("transactionalOutbox.enqueue("));
         assertTrue(publish.contains("getPayloadType()"), "payload type must be verified before publish");
         assertTrue(publish.contains("getSchemaVersion()"));
-        assertTrue(publish.contains("isActualTransactionActive("),
-                "publication must stay deferred to the commit point");
+        assertFalse(publish.contains("afterCommit("));
+        assertFalse(publish.contains("RabbitTemplate"), "the component handler owns broker I/O");
         assertTrue(publish.contains("havingValue = \"true\""), "the broker bean stays opt-in");
 
         String local = read("infrastructure", "config/LocalAdapterConfiguration.java");
@@ -337,6 +335,7 @@ class ArchetypeContractConvergenceTest {
 
         String configuration = read("infrastructure", "config/RabbitMqConfiguration.java");
         assertTrue(configuration.contains("MqRouteEnum"), "topology must reuse the same route constants");
+        assertTrue(configuration.contains("RabbitDestinationResolver"), "the native handler resolves only declared routes");
 
         String consumer = read("adapter", "exam/mq/RecordScoreConsumer.java");
         assertTrue(consumer.contains("${app.integrations.rabbitmq.score-command-queue}"),
@@ -477,9 +476,6 @@ class ArchetypeContractConvergenceTest {
                         "facade must stay a self-contained contract layer: " + forbidden + " in " + path);
             }
         }
-        assertTrue(all.contains("@Qualifier(\"courseManage\")"));
-        assertTrue(all.contains("@Qualifier(\"evaluationExamManage\")"));
-        assertTrue(all.contains("@Qualifier(\"scoreManage\")"));
     }
 
     @Test

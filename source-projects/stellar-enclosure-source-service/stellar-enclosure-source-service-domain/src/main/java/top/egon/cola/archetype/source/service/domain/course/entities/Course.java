@@ -17,6 +17,8 @@ public class Course {
 
     private CourseStatus status;
 
+    private Long version;
+
     public static Course create(Long id, CourseCode code, String name, int credit) {
         if (id == null || id <= 0 || code == null || isBlank(name) || credit < 1) {
             throw new EvaluationDomainException(
@@ -74,6 +76,14 @@ public class Course {
 
     public void setStatus(CourseStatus status) {
         this.status = status;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public boolean isActive() {

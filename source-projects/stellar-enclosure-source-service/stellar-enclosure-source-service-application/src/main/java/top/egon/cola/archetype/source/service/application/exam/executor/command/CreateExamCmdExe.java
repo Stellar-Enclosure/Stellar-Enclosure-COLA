@@ -5,7 +5,6 @@ import top.egon.cola.archetype.source.service.common.exception.ApplicationExcept
 import top.egon.cola.archetype.source.service.application.exam.pojo.command.CreateExamCommand;
 import top.egon.cola.archetype.source.service.application.exam.pojo.convertor.ExamApplicationConverter;
 import top.egon.cola.archetype.source.service.application.exam.pojo.result.ExamDetailResult;
-import top.egon.cola.archetype.source.service.application.exam.validators.ExamApplicationValidator;
 import top.egon.cola.archetype.source.service.domain.course.entities.Course;
 import top.egon.cola.archetype.source.service.domain.course.service.CourseDomainService;
 import top.egon.cola.archetype.source.service.domain.course.vos.CourseId;
@@ -17,10 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 
 @Service("createExamCmdExe")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class CreateExamCmdExe {
@@ -34,12 +31,8 @@ public class CreateExamCmdExe {
     @Qualifier("examApplicationConverterImpl")
     private final ExamApplicationConverter converter;
 
-    @Qualifier("examApplicationValidator")
-    private final ExamApplicationValidator validator;
-
     @Transactional
     public ExamDetailResult execute(CreateExamCommand command) {
-        validator.positive(command.courseId(), "courseId");
         Course course = courseDomainService.findById(new CourseId(command.courseId()))
                 .orElseThrow(() -> failure(ApplicationErrorCode.COURSE_NOT_FOUND, "course not found"));
         Exam exam = examDomainService.createExam(

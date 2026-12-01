@@ -91,7 +91,6 @@ import top.egon.cola.archetype.source.service.adapter.pojo.convertor.EvaluationF
 import top.egon.cola.archetype.source.service.application.course.manage.CourseManage;
 import top.egon.cola.archetype.source.service.application.course.manage.impl.CourseManageImpl;
 import top.egon.cola.archetype.source.service.application.course.pojo.convertor.CourseApplicationConverter;
-import top.egon.cola.archetype.source.service.application.course.validators.CourseApplicationValidator;
 import top.egon.cola.archetype.source.service.domain.course.service.CourseEventService;
 import top.egon.cola.archetype.source.service.domain.course.validators.CourseDomainValidator;
 import top.egon.cola.archetype.source.service.facade.course.CourseFacade;
@@ -423,13 +422,13 @@ class NativeSecurityContractTest {
                 Mappers.getMapper(CourseConverter.class), Mappers.getMapper(CourseScheduleConverter.class),
                 new CourseDomainValidator(validation));
         CourseManage manage = new CourseManageImpl(mock(CourseEventService.class), domain,
-                Mappers.getMapper(CourseApplicationConverter.class), new CourseApplicationValidator(validation));
+                Mappers.getMapper(CourseApplicationConverter.class));
         return new ApplicationContextRunner()
                 .withUserConfiguration(NativeRpcConfiguration.class, MethodSecurityConfiguration.class)
                 .withBean("egonColaValidationUtils", ValidationUtils.class, () -> validation)
                 .withBean("serviceScopeAuthorization", ServiceScopeAuthorization.class, ServiceScopeAuthorization::new)
                 .withBean("courseFacadeImpl", CourseFacadeImpl.class, () -> new CourseFacadeImpl(manage,
-                        Mappers.getMapper(EvaluationFacadeConverter.class), validation, new GlobalFacadeExceptionHandler()));
+                        Mappers.getMapper(EvaluationFacadeConverter.class), new GlobalFacadeExceptionHandler()));
     }
 
     @Configuration(proxyBeanMethods = false)

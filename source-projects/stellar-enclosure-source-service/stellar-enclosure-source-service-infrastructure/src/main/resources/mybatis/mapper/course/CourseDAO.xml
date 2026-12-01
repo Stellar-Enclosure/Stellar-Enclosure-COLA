@@ -27,8 +27,14 @@
         SELECT id, tenant_id, create_user_id, create_time, update_user_id, update_time, deleted_at, version, code, name, credit, status FROM evaluation_course WHERE id = #{id} AND deleted_at IS NULL
     </select>
     <select id="selectActiveByIds" resultType="top.egon.cola.archetype.source.service.infrastructure.course.po.CoursePO">
-        SELECT id, tenant_id, create_user_id, create_time, update_user_id, update_time, deleted_at, version, code, name, credit, status FROM evaluation_course WHERE deleted_at IS NULL AND id IN
-        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        SELECT id, tenant_id, create_user_id, create_time, update_user_id, update_time, deleted_at, version, code, name, credit, status FROM evaluation_course WHERE deleted_at IS NULL
+        <choose>
+            <when test="ids != null and !ids.isEmpty()">
+                AND id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
     </select>
     <update id="deleteVersionedById">
         UPDATE evaluation_course SET deleted_at = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC'),

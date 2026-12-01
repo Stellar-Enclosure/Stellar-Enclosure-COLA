@@ -5,7 +5,6 @@ import top.egon.cola.archetype.source.service.common.exception.ApplicationExcept
 import top.egon.cola.archetype.source.service.application.exam.pojo.convertor.ExamApplicationConverter;
 import top.egon.cola.archetype.source.service.application.exam.pojo.query.GetExamQuery;
 import top.egon.cola.archetype.source.service.application.exam.pojo.result.ExamDetailResult;
-import top.egon.cola.archetype.source.service.application.exam.validators.ExamApplicationValidator;
 import top.egon.cola.archetype.source.service.domain.exam.entities.Exam;
 import top.egon.cola.archetype.source.service.domain.exam.service.ExamDomainService;
 import top.egon.cola.archetype.source.service.domain.exam.vos.ExamId;
@@ -14,10 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
 
 @Service("getExamQueryExe")
-@Validated
 @Slf4j
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class GetExamQueryExe {
@@ -28,11 +25,7 @@ public class GetExamQueryExe {
     @Qualifier("examApplicationConverterImpl")
     private final ExamApplicationConverter converter;
 
-    @Qualifier("examApplicationValidator")
-    private final ExamApplicationValidator validator;
-
     public ExamDetailResult execute(GetExamQuery query) {
-        validator.positive(query.examId(), "examId");
         return converter.toResult(requireExam(query.examId()));
     }
 

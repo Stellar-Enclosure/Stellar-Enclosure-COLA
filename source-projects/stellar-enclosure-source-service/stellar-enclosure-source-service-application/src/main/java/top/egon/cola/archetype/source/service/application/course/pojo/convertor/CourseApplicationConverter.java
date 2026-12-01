@@ -21,7 +21,7 @@ public interface CourseApplicationConverter extends BaseForwardConverter<Course,
     @Mapping(target = "code", source = "code.value")
     @Mapping(target = "name", source = "name")
     @Mapping(target = "credit", source = "credit")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "status", source = "status.externalCode")
     CourseResult toTarget(Course source);
 
     /** Callable contract kept from the previous hand-written projection. */
@@ -34,6 +34,6 @@ public interface CourseApplicationConverter extends BaseForwardConverter<Course,
     @Mapping(target = "classId", source = "classId")
     @Mapping(target = "startsAt", source = "startsAt")
     @Mapping(target = "endsAt", source = "endsAt")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "status", source = "status.externalCode")
     CourseScheduleResult toResult(CourseSchedule source);
 }

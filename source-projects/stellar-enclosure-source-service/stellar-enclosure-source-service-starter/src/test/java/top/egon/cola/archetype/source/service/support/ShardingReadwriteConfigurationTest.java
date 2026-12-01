@@ -26,6 +26,7 @@ import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaComplexT
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaShardingStrategyFactory;
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaSingleTableShardingStrategy;
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaStandardTenantIdShardingStrategy;
+import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaTechnicalGroupShardingStrategy;
 
 import top.egon.cola.component.tianshu.configdata.DdcConfigDataLoader;
 import top.egon.cola.component.tianshu.format.DdcConfigCanonicalJson;
@@ -34,7 +35,9 @@ import top.egon.cola.component.tianshu.model.config.DdcConfigBaselineVO;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,10 +48,11 @@ class ShardingReadwriteConfigurationTest {
         Path baseline = writeBaseline(temporary);
         try (var validators = Validation.buildDefaultValidatorFactory()) {
             var validation = new ValidationUtils(validators.getValidator());
-            for (String profile : new String[]{"dev", "test", "prod"}) {
+            String devBusinessFingerprint = null;
+            for (String profile : List.of("dev,readwrite", "test,readwrite", "prod,readwrite", "dev,readwrite,outbox")) {
                 try (var context = new AnnotationConfigApplicationContext()) {
                     TestPropertyValues.of(
-                            "spring.profiles.active=" + profile + ",readwrite",
+                            "spring.profiles.active=" + profile,
                             "APP_DATASOURCE_MODE=SHARDING",
                             "EVALUATION_SHARDING_USERNAME=test",
                             "EVALUATION_SHARDING_PASSWORD=test",
@@ -59,7 +63,7 @@ class ShardingReadwriteConfigurationTest {
                             "EVALUATION_SHARDING_SHARD_1_URL=jdbc:postgresql://localhost/shard_1",
                             "EVALUATION_SHARDING_SHARD_1_REPLICA_URL=jdbc:postgresql://localhost/shard_1_replica"
                     ).applyTo(context);
-                    if ("prod".equals(profile)) {
+                    if ("prod,readwrite".equals(profile)) {
                         TestPropertyValues.of(
                                 "TIANSHU_CONFIG_ENABLED=false",
                                 "TIANSHU_CONFIG_BASELINE_FILE=" + baseline,
@@ -76,7 +80,7 @@ class ShardingReadwriteConfigurationTest {
                         ).applyTo(context);
                     }
                     new ConfigDataApplicationContextInitializer().initialize(context);
-                    if ("prod".equals(profile)) {
+                    if ("prod,readwrite".equals(profile)) {
                         var loaded = DdcConfigDataLoader.baselineMetadataOrNull(context.getEnvironment());
                         assertThat(loaded).isNotNull();
                         assertThat(loaded.targetBinding().getBindingId()).isEqualTo("topology-prod");
@@ -89,6 +93,7 @@ class ShardingReadwriteConfigurationTest {
                     var yamlLoader = new EgonColaShardingYamlLoader(new EgonColaShardingStrategyFactory(validation, Map.of(
                             "SINGLE", new EgonColaSingleTableShardingStrategy(),
                             "STANDARD_TENANT_ID", new EgonColaStandardTenantIdShardingStrategy(),
+                            "TECHNICAL_GROUP", new EgonColaTechnicalGroupShardingStrategy(),
                             "COMPLEX_TENANT_THEN_BUSINESS", new EgonColaComplexTenantThenBusinessShardingStrategy(route))),
                             new DefaultResourceLoader(), context.getEnvironment());
                     var topology = new EgonColaShardingTopologyValidator(validation).validate(sharding, yamlLoader.load(sharding));
@@ -119,13 +124,48 @@ class ShardingReadwriteConfigurationTest {
                         assertThat(rules.getDataSourceGroups().get(group).getReadDataSourceNames()).as(profile).containsExactly(group + "_replica");
                         assertThat(rules.getDataSourceGroups().get(group).getTransactionalReadQueryStrategy()).as(profile).isEqualTo("DYNAMIC");
                     }
-                    var ddl = binder.bind(EgonColaMybatisPlusProperties.PREFIX, Bindable.of(EgonColaMybatisPlusProperties.class)).get().getDdl();
+                    var mybatis = binder.bind(EgonColaMybatisPlusProperties.PREFIX, Bindable.of(EgonColaMybatisPlusProperties.class)).get();
+                    var ddl = mybatis.getDdl();
                     assertThat(ddl.isAutoMigrate()).as(profile).isFalse();
-                    assertThat(ddl.getTargets()).as(profile).hasSize(3);
+                    String outboxAutoDdl = "egon.cola.component.transactional-outbox.storage.mp.auto-initialize-ddl";
+                    assertThat(context.getEnvironment().getProperty(outboxAutoDdl, Boolean.class)).as(profile).isFalse();
+                    if ("dev,readwrite".equals(profile)) {
+                        devBusinessFingerprint = topology.fingerprint();
+                    }
+                    if (profile.endsWith(",outbox")) {
+                        var technical = List.of("egon_cola_outbox_message", "egon_cola_outbox_queue_member",
+                                "egon_cola_outbox_queue_lease");
+                        for (String name : technical) {
+                            var routing = topology.profiles().get(name);
+                            assertThat(routing.kind()).isEqualTo(EgonColaRoutingProfileBO.TableKindEnum.TECHNICAL_GROUP);
+                            assertThat(routing.tenantSlotMap().values()).containsExactlyInAnyOrder("master_data", "shard_0", "shard_1");
+                            assertThat(routing.actualNodes().values().stream().flatMap(List::stream))
+                                    .allSatisfy(node -> assertThat(node.schema()).isEqualTo("egon_outbox"));
+                        }
+                        assertThat(topology.profiles().get("ddl_history").kind())
+                                .isEqualTo(EgonColaRoutingProfileBO.TableKindEnum.SINGLE);
+                        assertThat(ddl.getTargets()).hasSize(6);
+                        assertThat(ddl.getTargets().stream().filter(target -> "egon_outbox".equals(target.schema())))
+                                .hasSize(3).allSatisfy(target -> assertThat(target.manifestResource())
+                                        .isEqualTo("classpath:db/egon-outbox-mp/manifest.json"));
+                        assertThat(ddl.getPreviousRouteExclusions()).containsExactly(List.of(technical.get(0),
+                                technical.get(1), technical.get(2), "ddl_history"));
+                        assertThat(mybatis.getTenantId().getIgnoredTables())
+                                .containsExactlyInAnyOrderElementsOf(ddl.getPreviousRouteExclusions().getFirst());
+                        var previous = new TreeMap<>(topology.profiles());
+                        ddl.getPreviousRouteExclusions().getFirst().forEach(previous::remove);
+                        assertThat(EgonColaShardingTopologyValidator.fingerprint(previous, topology.schemas()))
+                                .isEqualTo(devBusinessFingerprint);
+                    } else {
+                        assertThat(ddl.getTargets()).as(profile).hasSize(3);
+                        assertThat(mybatis.getTenantId().getIgnoredTables()).as(profile).isEmpty();
+                        assertThat(topology.profiles()).doesNotContainKey("egon_cola_outbox_message");
+                    }
                     TestPropertyValues.of("EGON_MP_AUTO_MIGRATE=true").applyTo(context);
                     var optedIn = Binder.get(context.getEnvironment()).bind(EgonColaMybatisPlusProperties.PREFIX,
                             Bindable.of(EgonColaMybatisPlusProperties.class)).get().getDdl();
                     assertThat(optedIn.isAutoMigrate()).as(profile).isTrue();
+                    assertThat(context.getEnvironment().getProperty(outboxAutoDdl, Boolean.class)).as(profile).isTrue();
                 }
             }
         }

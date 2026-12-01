@@ -312,6 +312,6 @@ public interface EvaluationFacadeConverter extends BaseConverter<CreateCourseCom
     }
 
     default Instant fromProtoTime(String value) {
-        return value == null ? null : Instant.parse(value);
+        return value == null || value.isEmpty() ? null : Instant.parse(value);
     }
 }

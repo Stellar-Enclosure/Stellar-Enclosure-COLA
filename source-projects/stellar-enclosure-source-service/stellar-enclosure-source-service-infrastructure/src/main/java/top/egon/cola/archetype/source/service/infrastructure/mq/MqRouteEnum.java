@@ -16,17 +16,17 @@ import top.egon.cola.component.common.core.enums.EgonEnum;
 public enum MqRouteEnum implements EgonEnum {
 
     COURSE_SCHEDULED(0, "course scheduled", MqRouteEnum.EXCHANGE_PROPERTY, null,
-            MqRouteEnum.COURSE_SCHEDULED_ROUTING_KEY_PROPERTY, null, true, CourseScheduledMessage.class, MqRouteEnum.SCHEMA_VERSION),
+            MqRouteEnum.COURSE_SCHEDULED_ROUTING_KEY_PROPERTY, null, true, CourseScheduledMessage.class, MqRouteEnum.SCHEMA_VERSION, "course-scheduled"),
 
     EXAM_PUBLISHED(1, "exam published", MqRouteEnum.EXCHANGE_PROPERTY, null,
-            MqRouteEnum.EXAM_PUBLISHED_ROUTING_KEY_PROPERTY, null, true, ExamPublishedMessage.class, MqRouteEnum.SCHEMA_VERSION),
+            MqRouteEnum.EXAM_PUBLISHED_ROUTING_KEY_PROPERTY, null, true, ExamPublishedMessage.class, MqRouteEnum.SCHEMA_VERSION, "exam-published"),
 
     SCORE_RECORDED(2, "score recorded", MqRouteEnum.EXCHANGE_PROPERTY, null,
-            MqRouteEnum.SCORE_RECORDED_ROUTING_KEY_PROPERTY, null, true, ScoreRecordedMessage.class, MqRouteEnum.SCHEMA_VERSION),
+            MqRouteEnum.SCORE_RECORDED_ROUTING_KEY_PROPERTY, null, true, ScoreRecordedMessage.class, MqRouteEnum.SCHEMA_VERSION, "score-recorded"),
 
     /** Consumed-only route: the accepted carrier belongs to the adapter boundary, not here. */
     SCORE_COMMAND(3, "score record command", MqRouteEnum.EXCHANGE_PROPERTY, MqRouteEnum.SCORE_COMMAND_QUEUE_PROPERTY,
-            MqRouteEnum.SCORE_COMMAND_ROUTING_KEY_PROPERTY, null, true, null, MqRouteEnum.SCHEMA_VERSION);
+            MqRouteEnum.SCORE_COMMAND_ROUTING_KEY_PROPERTY, null, true, null, MqRouteEnum.SCHEMA_VERSION, null);
 
     public static final String SCHEMA_VERSION = "v1";
     public static final String EXCHANGE_PROPERTY = "app.integrations.rabbitmq.exchange";
@@ -49,10 +49,11 @@ public enum MqRouteEnum implements EgonEnum {
     private final boolean durable;
     private final Class<?> payloadType;
     private final String schemaVersion;
+    private final String outboxDestination;
 
     MqRouteEnum(int code, String message, String exchangeProperty, String queueProperty,
                 String routingKeyProperty, String deadLetterRoutingKey, boolean durable,
-                Class<?> payloadType, String schemaVersion) {
+                Class<?> payloadType, String schemaVersion, String outboxDestination) {
         this.code = code;
         this.message = message;
         this.exchangeProperty = exchangeProperty;
@@ -62,6 +63,7 @@ public enum MqRouteEnum implements EgonEnum {
         this.durable = durable;
         this.payloadType = payloadType;
         this.schemaVersion = schemaVersion;
+        this.outboxDestination = outboxDestination;
     }
 
     /** Exact payload check before any broker call; a consumed-only route never publishes. */
@@ -105,5 +107,10 @@ public enum MqRouteEnum implements EgonEnum {
 
     public String getSchemaVersion() {
         return schemaVersion;
+    }
+
+    /** Stable destination selector stored in queued outbox records. */
+    public String outboxDestination() {
+        return outboxDestination;
     }
 }

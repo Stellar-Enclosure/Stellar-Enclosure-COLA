@@ -11,7 +11,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import top.egon.cola.archetype.source.service.infrastructure.mq.MqRouteEnum;
+import top.egon.cola.component.outbox.autoconfigure.TransactionalOutboxProperties;
+import top.egon.cola.component.outbox.common.exception.OutboxValidationException;
+import top.egon.cola.component.outbox.delivery.rabbitmq.RabbitDeliveryTarget;
+import top.egon.cola.component.outbox.delivery.rabbitmq.RabbitDestinationResolver;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Declares the topology straight from the closed route table, so routing has one owner. */
 @Configuration(proxyBeanMethods = false)
@@ -37,5 +46,22 @@ public class RabbitMqConfiguration {
 
     @Bean MessageConverter rabbitMessageConverter() {
         return new Jackson2JsonMessageConverter();
+    }
+
+    @Bean RabbitDestinationResolver rabbitDestinationResolver(Environment environment, TransactionalOutboxProperties properties) {
+        var timeout = properties.getRabbitmq().getConfirmTimeout();
+        Map<String, RabbitDeliveryTarget> destinations = Arrays.stream(MqRouteEnum.values())
+                .filter(route -> route.getPayloadType() != null)
+                .collect(Collectors.toUnmodifiableMap(MqRouteEnum::outboxDestination, route -> new RabbitDeliveryTarget(
+                        environment.getRequiredProperty(route.getExchangeProperty()),
+                        environment.getRequiredProperty(route.getRoutingKeyProperty()), true, timeout,
+                        Map.of("__TypeId__", route.getPayloadType().getName()))));
+        return destination -> {
+            var target = destinations.get(destination);
+            if (target == null) {
+                throw new OutboxValidationException("Unknown evaluation RabbitMQ outbox destination: " + destination);
+            }
+            return target;
+        };
     }
 }

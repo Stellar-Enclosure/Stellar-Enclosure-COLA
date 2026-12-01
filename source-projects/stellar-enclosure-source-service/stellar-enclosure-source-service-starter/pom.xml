@@ -14,16 +14,6 @@
     <artifactId>stellar-enclosure-source-service-starter</artifactId>
     <packaging>jar</packaging>
 
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>top.egon</groupId>
-                <artifactId>stellar-enclosure-tianquan-shoubing-starter</artifactId>
-                <version>${stellar-enclosure.tianquan-shoubing.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
-
     <dependencies>
         <dependency>
             <groupId>top.egon</groupId>
@@ -76,7 +66,6 @@
     </dependencies>
 
     <properties>
-        <stellar-enclosure.tianquan-shoubing.version>0.0.1</stellar-enclosure.tianquan-shoubing.version>
     </properties>
 
     <build>
@@ -137,12 +126,10 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>${exec.maven.plugin.version}</version>
             </plugin>
             <plugin>
                 <groupId>top.egon</groupId>
                 <artifactId>stellar-enclosure-component-bytecode-architecture-maven-plugin</artifactId>
-                <version>${stellar-enclosure.version}</version>
                 <configuration>
                     <unknownLayerPolicy>FAIL</unknownLayerPolicy>
                     <packageMappings>

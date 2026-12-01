@@ -5,5 +5,5 @@ import top.egon.cola.component.common.core.pojo.BasePojo;
 
 /** Score-record command consumed from the {@code SCORE_COMMAND} route. */
 public record RecordScoreMessage(
-        String messageId, Long examId, Long studentId, int points, Instant occurredAt)
+        String messageId, Long examId, Long studentId, Integer points, Instant occurredAt)
         implements BasePojo { }

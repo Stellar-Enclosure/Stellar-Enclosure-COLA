@@ -84,6 +84,11 @@ spring:
       fail-on-empty-beans: false
     deserialization:
       fail-on-unknown-properties: false
+  rabbitmq:
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
 
 server:
   ssl:
@@ -158,13 +163,20 @@ app:
       score-recorded-routing-key: ${RABBITMQ_SCORE_RECORDED_ROUTING_KEY:score.recorded}
 
 mybatis-plus:
-  mapper-locations: classpath*:/mybatis/mapper/**/*.xml
+  mapper-locations: classpath*:/mybatis/mapper/**/*.xml,classpath*:/mapper/outbox/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
 
 egon:
   cola:
     component:
+      transactional-outbox:
+        enabled: ${app.integrations.rabbitmq.enabled:false}
+        storage:
+          mp:
+            auto-initialize-ddl: ${EGON_MP_AUTO_MIGRATE:false}
+        rabbitmq:
+          enabled: ${app.integrations.rabbitmq.enabled:false}
       id:
         enabled: true
         max-clock-backward: PT0.005S

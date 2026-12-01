@@ -2,10 +2,6 @@ package top.egon.cola.archetype.source.service.infrastructure.course.repo;
 
 import top.egon.cola.archetype.source.service.infrastructure.course.dao.CourseDAO;
 import top.egon.cola.archetype.source.service.infrastructure.course.po.CoursePO;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -17,21 +13,14 @@ import org.springframework.stereotype.Repository;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties;
 import top.egon.cola.component.common.mybatis.extension.EgonColaRepository;
 import top.egon.cola.component.common.mybatis.business.EgonColaTenantIdProvider;
 import top.egon.cola.component.common.cache.consistency.EgonColaCacheMutationExecutor;
-import java.util.Collection;
 import java.util.List;
-import java.time.Instant;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Max;
 
 /** Logical persistence boundary; query implementations remain explicit Mapper SQL. */
 @Slf4j
-@Validated
 @Repository("courseRepository")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 @CacheConfig(cacheNames = "CoursePO")
@@ -40,17 +29,16 @@ public class CourseRepository extends EgonColaRepository<CourseDAO, CoursePO> {
     @Qualifier("courseDAO")
     private final CourseDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     @Qualifier("egonColaCacheMutationExecutor")
     private final ObjectProvider<EgonColaCacheMutationExecutor> cacheMutations;
 
-    public CoursePO selectByCode(@NotBlank String code) {
+    public CoursePO selectByCode(String code) {
         return getBaseMapper().selectByCode(code);
     }
 
-    public com.baomidou.mybatisplus.core.metadata.IPage<CoursePO> selectActivePage(@Valid @NotNull com.baomidou.mybatisplus.core.metadata.IPage<CoursePO> page) {
+    public com.baomidou.mybatisplus.core.metadata.IPage<CoursePO> selectActivePage(com.baomidou.mybatisplus.core.metadata.IPage<CoursePO> page) {
         return getBaseMapper().selectActivePage(page);
     }
 
@@ -58,7 +46,7 @@ public class CourseRepository extends EgonColaRepository<CourseDAO, CoursePO> {
      * 通过 Spring 代理调用；sync 模式缓存短 TTL 空值，不与 unless 混用。
      */
     @Cacheable(keyGenerator = "egonColaRepositoryKeyGenerator", sync = true)
-    public CoursePO findCachedById(@NotNull @Positive Long id) {
+    public CoursePO findCachedById(Long id) {
         return getById(id);
     }
 
@@ -66,17 +54,17 @@ public class CourseRepository extends EgonColaRepository<CourseDAO, CoursePO> {
      * 缓存写入口必须与读入口使用相同区域和 Key；普通 CRUD 不再隐式失效缓存。
      */
     @CacheEvict(keyGenerator = "egonColaRepositoryKeyGenerator", condition = "#result && !#root.target.componentCacheMutationEnabled()")
-    public boolean updateCachedById(@NotNull CoursePO entity) {
+    public boolean updateCachedById(CoursePO entity) {
         return mutateCache(entity, () -> updateById(entity));
     }
 
     @CacheEvict(keyGenerator = "egonColaRepositoryKeyGenerator", condition = "#result && !#root.target.componentCacheMutationEnabled()")
-    public boolean saveCached(@NotNull CoursePO entity) {
+    public boolean saveCached(CoursePO entity) {
         return mutateCache(entity, () -> save(entity));
     }
 
     @CacheEvict(keyGenerator = "egonColaRepositoryKeyGenerator", condition = "#result && !#root.target.componentCacheMutationEnabled()")
-    public boolean removeCachedById(@NotNull CoursePO entity) {
+    public boolean removeCachedById(CoursePO entity) {
         return mutateCache(entity, () -> removeById(entity));
     }
 

@@ -14,16 +14,6 @@
     <artifactId>stellar-enclosure-source-service-adapter</artifactId>
     <packaging>jar</packaging>
 
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>top.egon</groupId>
-                <artifactId>stellar-enclosure-tianquan-shoubing-starter</artifactId>
-                <version>${stellar-enclosure.tianquan-shoubing.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
-
     <dependencies>
         <dependency>
             <groupId>top.egon</groupId>
@@ -70,6 +60,5 @@
         </dependency>
     </dependencies>
     <properties>
-        <stellar-enclosure.tianquan-shoubing.version>0.0.1</stellar-enclosure.tianquan-shoubing.version>
     </properties>
 </project>

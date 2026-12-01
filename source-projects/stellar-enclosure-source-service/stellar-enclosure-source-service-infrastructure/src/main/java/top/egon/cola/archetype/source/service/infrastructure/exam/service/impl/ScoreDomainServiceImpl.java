@@ -17,14 +17,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.OptimisticLockingFailureException;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
 import java.util.Optional;
 
 @Slf4j
-@Validated
 @Service("scoreDomainService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class ScoreDomainServiceImpl
@@ -40,21 +38,22 @@ public class ScoreDomainServiceImpl
 
     @Override
     public Score recordScore(
-            Exam exam, ExamPaper paper, Long studentId, int points, boolean duplicate) {
-        validator.validate(exam, paper, studentId, points, duplicate);
+            Exam exam, ExamPaper paper, Long studentId, int points) {
+        validator.validate(exam, paper, points);
         return new Score(
                 SnowflakeIdGenerator.nextLongId(), exam.getId(), exam.getCourseId(), studentId,
                 new ScoreValue(points), ScoreStatus.RECORDED);
     }
 
     @Override
-    @Transactional
     public Score save(Score score) {
         ScorePO po = scoreConverter.toTarget(score);
-        ScorePO current = po.getId() == null ? null : scoreRepository.getById(po.getId());
-        if (current != null) { scoreConverter.updateMetadata(po, current); }
-        boolean written = current == null ? scoreRepository.save(po) : scoreRepository.updateById(po);
-        if (!written) { throw new org.springframework.dao.OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT"); }
+        boolean written = po.getVersion() == null
+                ? scoreRepository.save(po)
+                : scoreRepository.updateById(po);
+        if (!written) {
+            throw new OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT");
+        }
 
         return scoreConverter.toSource(po);
     }
@@ -66,8 +65,9 @@ public class ScoreDomainServiceImpl
     }
 
     @Override
-    public boolean existsByExamIdAndStudentId(ExamId examId, Long studentId) {
-        return scoreRepository.countByExamIdAndStudentId(examId.value(), studentId) > 0;
+    public Optional<Score> findByExamIdAndStudentId(ExamId examId, Long studentId) {
+        return Optional.ofNullable(scoreRepository.selectByExamIdAndStudentId(examId.value(), studentId))
+                .map(scoreConverter::toSource);
     }
 
     @Override

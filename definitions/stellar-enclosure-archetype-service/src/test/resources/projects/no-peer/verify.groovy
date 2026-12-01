@@ -5,8 +5,22 @@ def artifact = 'student-management-evaluation-standalone'
 def project = [new File(basedir, "project/${artifact}"), new File(basedir, artifact)].find { it.isDirectory() }
 assert project != null
 def kubeWorkload = new File(project, 'deploy/kubernetes/workload.yaml')
+def starterResources = new File(project, "${artifact}-starter/src/main/resources")
+def profileConfigNames = starterResources.listFiles()
+        .findAll { it.isFile() && it.name ==~ /(?:application|bootstrap)-.+\.yml/ }
+        .collect { it.name }
+        .sort()
+assert profileConfigNames == [
+    'application-dev.yml',
+    'application-outbox.yml',
+    'application-prod.yml',
+    'application-readwrite.yml',
+    'application-test.yml'
+]: 'Unexpected standalone profile configuration files'
+assert new File(starterResources, 'application-outbox.yml').text
+        .count('classpath:db/egon-outbox-mp/manifest.json') == 3
 ['application.yml', 'application-dev.yml', 'application-test.yml', 'application-prod.yml'].each { profile ->
-    def config = new File(project, "${artifact}-starter/src/main/resources/${profile}").text
+    def config = new File(starterResources, profile).text
     assert (config =~ /(?m)^        consumer:\n          enabled: false\n          default-timeout-ms: \d+\n          bindings: \{\}$/).find():
             "Standalone ${profile} must disable and empty native peer transport"
     assert (config =~ /(?m)^            consumer:\n              enabled: false\n              bindings: \{\}$/).find():
@@ -54,12 +68,30 @@ contractJavaSources.each { entry ->
 
 def root = new XmlSlurper(false, false).parse(new File(project, 'pom.xml'))
 assert root.modules.module*.text().size() == 7
+assert root.parent.groupId.text() == 'top.egon'
+assert root.parent.artifactId.text() == 'stellar-enclosure-archetypes-parent'
+assert root.parent.version.text() ==~ /[0-9]+(?:\.[0-9]+)+(?:[-.][A-Za-z0-9]+)*/
+assert root.parent.relativePath.size() == 1 && !root.parent.relativePath.text()
 assert !root.properties.'organization-facade.group-id'.text()
 assert !root.properties.'organization-facade.artifact-id'.text()
 assert !root.properties.'organization-facade.version'.text()
 assert !root.properties.'organization-facade.package'.text()
 def infra = new File(project, "${artifact}-infrastructure")
 assert !new File(infra, 'pom.xml').text.contains('organization-facade')
+def outboxArtifact = 'stellar-enclosure-component-transactional-outbox-starter'
+assert !root.properties.'stellar-enclosure.outbox.version'.text()
+assert root.dependencyManagement.dependencies.dependency.findAll {
+    it.groupId.text() == 'top.egon' && it.artifactId.text() == outboxArtifact
+}*.version*.text() == ['${stellar-enclosure.outbox.version}']
+def infraPom = new XmlSlurper(false, false).parse(new File(infra, 'pom.xml'))
+assert infraPom.dependencies.dependency.findAll {
+    it.groupId.text() == 'top.egon' && it.artifactId.text() == outboxArtifact
+}*.version*.text() == ['']
+def runtimeArchive = new File(project, "${artifact}-starter/target/${artifact}-starter-${root.version.text()}.jar")
+assert runtimeArchive.isFile(): 'Expected packaged standalone runtime'
+new java.util.jar.JarFile(runtimeArchive).withCloseable { archive ->
+    assert archive.getJarEntry("BOOT-INF/lib/${outboxArtifact}-0.0.2-SNAPSHOT.jar") != null
+}
 assert !new File(project, 'pom.xml').text.contains('__NO_PEER_FACADE__')
 def peerSources = []
 new File(infra, 'src/main/java').eachFileRecurse { file ->
@@ -69,8 +101,8 @@ assert peerSources.isEmpty()
 new File(project, "${artifact}-domain/src/main/java").eachFileRecurse { file ->
     if (file.isFile()) assert !file.name.startsWith('Organization')
 }
-['application.yml', 'application-dev.yml', 'application-test.yml', 'application-prod.yml'].each { name ->
-    assert !new File(project, "${artifact}-starter/src/main/resources/${name}").text.contains('ORGANIZATION_FACADE_')
+(['application.yml'] + profileConfigNames).each { name ->
+    assert !new File(starterResources, name).text.contains('ORGANIZATION_FACADE_')
 }
 
 

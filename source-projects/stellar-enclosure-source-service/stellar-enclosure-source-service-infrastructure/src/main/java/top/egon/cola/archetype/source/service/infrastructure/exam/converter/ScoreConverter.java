@@ -8,8 +8,6 @@ import top.egon.cola.archetype.source.service.domain.exam.vos.ScoreValue;
 import top.egon.cola.archetype.source.service.infrastructure.exam.po.ScorePO;
 import org.mapstruct.Mapper;
 import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
-import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.ObjectFactory;
 import org.mapstruct.Mapping;
@@ -20,19 +18,17 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 public interface ScoreConverter extends BaseConverter<Score, ScorePO> {
 
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
     @Mapping(target = "updateUserId", ignore = true)
     @Mapping(target = "updateTime", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "version", ignore = true)
     @Mapping(target = "examId", expression = "java(source.getExamId().value())")
     @Mapping(target = "courseId", expression = "java(source.getCourseId().value())")
     @Mapping(target = "studentId", source = "studentId")
     @Mapping(target = "points", expression = "java(source.getPoints().value())")
-    @Mapping(target = "status", expression = "java(source.getStatus().name())")
+    @Mapping(target = "status", expression = "java(source.getStatus().getExternalCode())")
     ScorePO toTarget(Score source);
 
     @Override
@@ -45,13 +41,6 @@ public interface ScoreConverter extends BaseConverter<Score, ScorePO> {
         return new Score(
                 target.getId(), new ExamId(target.getExamId()), new CourseId(target.getCourseId()),
                 target.getStudentId(), new ScoreValue(target.getPoints()),
-                ScoreStatus.valueOf(target.getStatus()));
+                ScoreStatus.fromExternalCode(target.getStatus()), target.getVersion());
     }
-    @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "id", source = "id")
-    @Mapping(target = "tenantId", source = "tenantId")
-    @Mapping(target = "createUserId", source = "createUserId")
-    @Mapping(target = "createTime", source = "createTime")
-    @Mapping(target = "version", source = "version")
-    void updateMetadata(@MappingTarget ScorePO target, ScorePO source);
 }

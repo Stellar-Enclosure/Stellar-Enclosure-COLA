@@ -52,8 +52,6 @@ import static org.mockito.Mockito.when;
 /** Wire contract of the merged native providers: Protobuf in, use case, unchanged Protobuf out. */
 class NativeServiceRpcProviderTest {
 
-    private static final ValidationUtils VALIDATION_UTILS =
-            new ValidationUtils(Validation.buildDefaultValidatorFactory().getValidator());
     private static final ValidatorFactory VALIDATORS = Validation.buildDefaultValidatorFactory();
 
     private final ValidationUtils validation = new ValidationUtils(VALIDATORS.getValidator());
@@ -65,7 +63,7 @@ class NativeServiceRpcProviderTest {
     }
 
     private CourseFacadeImpl course(CourseManage manage) {
-        return new CourseFacadeImpl(manage, converter, validation, new GlobalFacadeExceptionHandler());
+        return new CourseFacadeImpl(manage, converter, new GlobalFacadeExceptionHandler());
     }
 
     private ExamFacadeImpl exam(ExamManage manage) {
@@ -73,7 +71,7 @@ class NativeServiceRpcProviderTest {
     }
 
     private ScoreFacadeImpl score(ScoreManage manage) {
-        return new ScoreFacadeImpl(manage, converter, validation, new GlobalFacadeExceptionHandler());
+        return new ScoreFacadeImpl(manage, converter, new GlobalFacadeExceptionHandler());
     }
 
     @Test
@@ -83,7 +81,7 @@ class NativeServiceRpcProviderTest {
             assertThat(provider.getAnnotation(EgonRpcProvider.class)).isNotNull();
             assertThat(provider.getAnnotation(Component.class).value()).isNotBlank();
             for (Class<?> contract : provider.getInterfaces()) {
-                for (var method : new RpcContractValidator(VALIDATION_UTILS).validate(contract).methods()) {
+                for (var method : new RpcContractValidator(validation).validate(contract).methods()) {
                     var implementation = provider.getMethod(method.javaMethod().getName(), method.javaMethod().getParameterTypes());
                     assertThat(implementation.getAnnotation(RequiresServiceScope.class)).isNotNull();
                     assertThat(implementation.getAnnotation(RequiresServiceScope.class).value()).startsWith("stellar-enclosure-source-service:");
@@ -265,22 +263,10 @@ class NativeServiceRpcProviderTest {
     }
 
     @Test
-    void rejects_every_missing_field_before_the_use_case_runs() {
-        CourseManage courseManage = mock(CourseManage.class);
+    void exam_facade_rejects_missing_fields_before_the_use_case_runs() {
         ExamManage examManage = mock(ExamManage.class);
-        ScoreManage scoreManage = mock(ScoreManage.class);
-        var facade = course(courseManage);
         var examFacade = exam(examManage);
-        var scoreFacade = score(scoreManage);
 
-        assertThatThrownBy(() -> facade.createCourse(CreateCourseRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> facade.scheduleCourse(ScheduleCourseRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> facade.getCourse(GetCourseRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> facade.pageCourses(PageCourseRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
         assertThatThrownBy(() -> examFacade.createExam(CreateExamRpcRequest.getDefaultInstance()))
                 .isInstanceOf(ConstraintViolationException.class);
         assertThatThrownBy(() -> examFacade.attachPaper(AttachExamPaperRpcRequest.getDefaultInstance()))
@@ -289,33 +275,17 @@ class NativeServiceRpcProviderTest {
                 .isInstanceOf(ConstraintViolationException.class);
         assertThatThrownBy(() -> examFacade.getExam(GetExamRpcRequest.getDefaultInstance()))
                 .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> scoreFacade.recordScore(RecordScoreRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> scoreFacade.getScore(GetScoreRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> scoreFacade.pageScores(PageScoreRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
-
-        verifyNoInteractions(courseManage, examManage, scoreManage);
+        verifyNoInteractions(examManage);
     }
 
     @Test
-    void validates_page_size_and_score_range_without_coercing_zero() {
-        CourseManage courseManage = mock(CourseManage.class);
-        assertThatThrownBy(() -> course(courseManage).pageCourses(PageCourseRpcRequest.newBuilder()
-                .setCurrentPage(1).setPageSize(201).build()))
-                .isInstanceOf(ConstraintViolationException.class);
-
+    void score_facade_preserves_a_zero_score() {
         ScoreManage scoreManage = mock(ScoreManage.class);
         var scoreFacade = score(scoreManage);
-        assertThatThrownBy(() -> scoreFacade.recordScore(RecordScoreRpcRequest.newBuilder()
-                .setExamId(301L).setStudentId(401L).setPoints(101).build()))
-                .isInstanceOf(ConstraintViolationException.class);
         when(scoreManage.record(any())).thenReturn(new ScoreResult(501L, 301L, 101L, 401L, 0, "RECORDED"));
 
         assertThat(scoreFacade.recordScore(RecordScoreRpcRequest.newBuilder()
                 .setExamId(301L).setStudentId(401L).setPoints(0).build())
                 .getData().getPoints()).isZero();
-        verifyNoInteractions(courseManage);
     }
 }

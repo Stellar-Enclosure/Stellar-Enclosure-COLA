@@ -20,14 +20,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.OptimisticLockingFailureException;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
 import java.util.Optional;
 
 @Slf4j
-@Validated
 @Service("examDomainService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class ExamDomainServiceImpl
@@ -74,13 +72,14 @@ public class ExamDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Exam save(Exam exam) {
         ExamPO po = examConverter.toTarget(exam);
-        ExamPO current = po.getId() == null ? null : examRepository.getById(po.getId());
-        if (current != null) { examConverter.updateMetadata(po, current); }
-        boolean written = current == null ? examRepository.save(po) : examRepository.updateById(po);
-        if (!written) { throw new org.springframework.dao.OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT"); }
+        boolean written = po.getVersion() == null
+                ? examRepository.save(po)
+                : examRepository.updateById(po);
+        if (!written) {
+            throw new OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT");
+        }
 
         return examConverter.toSource(po);
     }
@@ -91,13 +90,14 @@ public class ExamDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public ExamPaper savePaper(ExamPaper paper) {
         ExamPaperPO po = examPaperConverter.toTarget(paper);
-        ExamPaperPO current = po.getId() == null ? null : examPaperRepository.getById(po.getId());
-        if (current != null) { examPaperConverter.updateMetadata(po, current); }
-        boolean written = current == null ? examPaperRepository.save(po) : examPaperRepository.updateById(po);
-        if (!written) { throw new org.springframework.dao.OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT"); }
+        boolean written = po.getVersion() == null
+                ? examPaperRepository.save(po)
+                : examPaperRepository.updateById(po);
+        if (!written) {
+            throw new OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT");
+        }
 
         return examPaperConverter.toSource(po);
     }

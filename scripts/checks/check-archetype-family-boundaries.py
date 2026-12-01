@@ -111,6 +111,7 @@ def persistence_violations(root, family):
         expected_scripts.append(("20261027_001", "db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql"))
         forward_migrations = {
             "light": "db/egon-mp/V20261201_001__scope_teaching_and_authorization_uniqueness.sql",
+            "service": "db/egon-mp/V20261201_001__scope_business_keys_to_tenant_and_soft_delete.sql",
         }
         if family in forward_migrations:
             expected_scripts.append(("20261201_001", forward_migrations[family]))

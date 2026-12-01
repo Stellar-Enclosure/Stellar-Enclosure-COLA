@@ -5,15 +5,18 @@ import top.egon.cola.component.common.core.enums.EgonEnum;
 /** Exam paper lifecycle values with an explicit, stable code. */
 public enum ExamPaperStatus implements EgonEnum {
 
-    DRAFT(0, "paper is a draft"),
-    PUBLISHED(1, "paper is published");
+    DRAFT(0, "DRAFT", "paper is a draft"),
+    PUBLISHED(1, "PUBLISHED", "paper is published");
 
     private final int code;
 
+    private final String externalCode;
+
     private final String message;
 
-    ExamPaperStatus(int code, String message) {
+    ExamPaperStatus(int code, String externalCode, String message) {
         this.code = code;
+        this.externalCode = externalCode;
         this.message = message;
     }
 
@@ -25,5 +28,18 @@ public enum ExamPaperStatus implements EgonEnum {
     @Override
     public String getMessage() {
         return message;
+    }
+
+    public String getExternalCode() {
+        return externalCode;
+    }
+
+    public static ExamPaperStatus fromExternalCode(String externalCode) {
+        for (ExamPaperStatus status : values()) {
+            if (status.externalCode.equals(externalCode)) {
+                return status;
+            }
+        }
+        throw new IllegalArgumentException("Unknown ExamPaperStatus code: " + externalCode);
     }
 }

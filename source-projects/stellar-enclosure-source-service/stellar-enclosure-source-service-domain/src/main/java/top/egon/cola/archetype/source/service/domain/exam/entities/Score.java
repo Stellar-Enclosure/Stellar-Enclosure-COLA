@@ -13,6 +13,7 @@ public final class Score {
     private final Long studentId;
     private final ScoreValue points;
     private ScoreStatus status;
+    private final Long version;
 
     public Score(
             Long id,
@@ -21,12 +22,24 @@ public final class Score {
             Long studentId,
             ScoreValue points,
             ScoreStatus status) {
+        this(id, examId, courseId, studentId, points, status, null);
+    }
+
+    public Score(
+            Long id,
+            ExamId examId,
+            CourseId courseId,
+            Long studentId,
+            ScoreValue points,
+            ScoreStatus status,
+            Long version) {
         this.id = id;
         this.examId = examId;
         this.courseId = courseId;
         this.studentId = studentId;
         this.points = points;
         this.status = status;
+        this.version = version;
     }
 
     public void cancel() { status = ScoreStatus.CANCELLED; }
@@ -36,4 +49,5 @@ public final class Score {
     public Long getStudentId() { return studentId; }
     public ScoreValue getPoints() { return points; }
     public ScoreStatus getStatus() { return status; }
+    public Long getVersion() { return version; }
 }

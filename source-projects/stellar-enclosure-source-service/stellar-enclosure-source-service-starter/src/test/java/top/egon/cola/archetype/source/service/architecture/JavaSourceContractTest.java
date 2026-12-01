@@ -1,4 +1,4 @@
-package architecture;
+package top.egon.cola.archetype.source.service.architecture;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

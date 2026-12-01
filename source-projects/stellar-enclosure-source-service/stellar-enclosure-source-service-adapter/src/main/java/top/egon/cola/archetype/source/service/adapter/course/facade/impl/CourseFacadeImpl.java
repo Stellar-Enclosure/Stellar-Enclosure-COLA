@@ -17,7 +17,6 @@ import top.egon.cola.archetype.source.service.facade.proto.GetCourseRpcRequest;
 import top.egon.cola.archetype.source.service.facade.proto.PageCourseRpcRequest;
 import top.egon.cola.archetype.source.service.facade.proto.PageCourseRpcResponse;
 import top.egon.cola.archetype.source.service.facade.proto.ScheduleCourseRpcRequest;
-import top.egon.cola.component.common.core.validation.ValidationUtils;
 import top.egon.cola.component.rpc.annotation.EgonRpcProvider;
 import top.egon.cola.platform.tianquan.shoubing.starter.security.RequiresServiceScope;
 
@@ -34,16 +33,14 @@ public class CourseFacadeImpl implements CourseFacade {
     private final CourseManage courseManage;
     @Qualifier("evaluationFacadeConverter")
     private final EvaluationFacadeConverter converter;
-    @Qualifier("nativeRpcValidation")
-    private final ValidationUtils validation;
     @Qualifier("globalFacadeExceptionHandler")
     private final GlobalFacadeExceptionHandler exceptionHandler;
 
     @Override
     @RequiresServiceScope("stellar-enclosure-source-service:course:create")
     public CourseRpcResponse createCourse(CreateCourseRpcRequest request) {
-        var input = validation.validate(converter.toSource(request));
         try {
+            var input = converter.toSource(request);
             return converter.courseSuccess(require(courseManage.create(input)));
         } catch (RuntimeException failure) {
             FacadeFailureDTO rejection = reject("createCourse", failure);
@@ -54,8 +51,8 @@ public class CourseFacadeImpl implements CourseFacade {
     @Override
     @RequiresServiceScope("stellar-enclosure-source-service:course:schedule")
     public CourseScheduleRpcResponse scheduleCourse(ScheduleCourseRpcRequest request) {
-        var input = validation.validate(converter.toSource(request));
         try {
+            var input = converter.toSource(request);
             return converter.courseScheduleSuccess(require(courseManage.schedule(input)));
         } catch (RuntimeException failure) {
             FacadeFailureDTO rejection = reject("scheduleCourse", failure);
@@ -66,8 +63,8 @@ public class CourseFacadeImpl implements CourseFacade {
     @Override
     @RequiresServiceScope("stellar-enclosure-source-service:course:read")
     public CourseRpcResponse getCourse(GetCourseRpcRequest request) {
-        var input = validation.validate(converter.toSource(request));
         try {
+            var input = converter.toSource(request);
             return converter.courseSuccess(require(courseManage.get(input)));
         } catch (RuntimeException failure) {
             FacadeFailureDTO rejection = reject("getCourse", failure);
@@ -78,8 +75,8 @@ public class CourseFacadeImpl implements CourseFacade {
     @Override
     @RequiresServiceScope("stellar-enclosure-source-service:course:list")
     public PageCourseRpcResponse pageCourses(PageCourseRpcRequest request) {
-        var input = validation.validate(converter.toSource(request));
         try {
+            var input = converter.toSource(request);
             return converter.pageCourseSuccess(require(courseManage.page(input)));
         } catch (RuntimeException failure) {
             FacadeFailureDTO rejection = reject("pageCourses", failure);

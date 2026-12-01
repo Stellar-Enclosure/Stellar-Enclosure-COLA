@@ -11,25 +11,25 @@ import top.egon.cola.archetype.source.service.domain.common.Page;
 
 public interface CourseDomainService {
 
-    Course createCourse( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull CourseCode code, String name, int credit);
+    Course createCourse(CourseCode code, String name, int credit);
 
-    Course save( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Course course);
+    Course save(Course course);
 
-    Optional<Course> findById( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull CourseId courseId);
+    Optional<Course> findById(CourseId courseId);
 
-    Optional<Course> findByCode( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull CourseCode courseCode);
+    Optional<Course> findByCode(CourseCode courseCode);
 
     Page<Course> findPage(int currentPage, int pageSize);
 
-    boolean existsByCode( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull CourseCode courseCode);
+    boolean existsByCode(CourseCode courseCode);
 
-    CourseSchedule scheduleCourse( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Course course,
+    CourseSchedule scheduleCourse(Course course,
             Long classId,
             Instant startsAt,
             Instant endsAt,
             List<CourseSchedule> overlaps);
 
-    CourseSchedule saveSchedule( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull CourseSchedule schedule);
+    CourseSchedule saveSchedule(CourseSchedule schedule);
 
-    List<CourseSchedule> findOverlapping( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull CourseId courseId, Long classId, Instant startsAt, Instant endsAt);
+    List<CourseSchedule> findOverlapping(CourseId courseId, Long classId, Instant startsAt, Instant endsAt);
 }

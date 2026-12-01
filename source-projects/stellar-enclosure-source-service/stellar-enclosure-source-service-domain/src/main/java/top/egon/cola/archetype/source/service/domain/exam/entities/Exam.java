@@ -13,6 +13,7 @@ public final class Exam {
     private final Instant startsAt;
     private final Instant endsAt;
     private ExamStatus status;
+    private final Long version;
 
     public Exam(
             ExamId id,
@@ -21,12 +22,24 @@ public final class Exam {
             Instant startsAt,
             Instant endsAt,
             ExamStatus status) {
+        this(id, courseId, title, startsAt, endsAt, status, null);
+    }
+
+    public Exam(
+            ExamId id,
+            CourseId courseId,
+            String title,
+            Instant startsAt,
+            Instant endsAt,
+            ExamStatus status,
+            Long version) {
         this.id = id;
         this.courseId = courseId;
         this.title = title;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.status = status;
+        this.version = version;
     }
 
     public void publish() { status = ExamStatus.PUBLISHED; }
@@ -36,4 +49,5 @@ public final class Exam {
     public Instant getStartsAt() { return startsAt; }
     public Instant getEndsAt() { return endsAt; }
     public ExamStatus getStatus() { return status; }
+    public Long getVersion() { return version; }
 }

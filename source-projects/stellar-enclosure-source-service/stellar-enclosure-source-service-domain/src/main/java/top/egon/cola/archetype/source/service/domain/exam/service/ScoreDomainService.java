@@ -8,12 +8,11 @@ import top.egon.cola.archetype.source.service.domain.exam.vos.ExamId;
 import java.util.Optional;
 
 public interface ScoreDomainService {
-    Score recordScore( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Exam exam, @jakarta.validation.Valid @jakarta.validation.constraints.NotNull ExamPaper paper,
+    Score recordScore(Exam exam, ExamPaper paper,
             Long studentId,
-            int points,
-            boolean duplicate);
-    Score save( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull Score score);
-    Optional<Score> findByExamIdAndId( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull ExamId examId, Long scoreId);
-    boolean existsByExamIdAndStudentId( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull ExamId examId, Long studentId);
-    Page<Score> findPageByExamId( @jakarta.validation.Valid @jakarta.validation.constraints.NotNull ExamId examId, int currentPage, int pageSize);
+            int points);
+    Score save(Score score);
+    Optional<Score> findByExamIdAndId(ExamId examId, Long scoreId);
+    Optional<Score> findByExamIdAndStudentId(ExamId examId, Long studentId);
+    Page<Score> findPageByExamId(ExamId examId, int currentPage, int pageSize);
 }

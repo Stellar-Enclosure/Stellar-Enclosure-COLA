@@ -6,7 +6,6 @@ import top.egon.cola.archetype.source.service.application.exam.manage.ScoreManag
 import top.egon.cola.archetype.source.service.application.exam.pojo.query.GetScoreQuery;
 import top.egon.cola.archetype.source.service.application.exam.pojo.query.PageScoreQuery;
 import top.egon.cola.archetype.source.service.application.exam.pojo.result.ScoreResult;
-import top.egon.cola.archetype.source.service.application.exam.validators.ExamApplicationValidator;
 import top.egon.cola.archetype.source.service.application.pojo.result.PageResult;
 import top.egon.cola.archetype.source.service.domain.exam.service.ExamEventService;
 import top.egon.cola.archetype.source.service.domain.exam.service.ExamDomainService;
@@ -16,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.service.application.exam.executor.command.RecordScoreCmdExe;
 import top.egon.cola.archetype.source.service.application.exam.executor.query.GetScoreQueryExe;
@@ -40,17 +38,20 @@ public class ScoreManageImpl implements ScoreManage {
     public ScoreManageImpl(ExamDomainService examDomainService,
             ScoreDomainService scoreDomainService,
             ExamEventService examEventService,
-            ExamApplicationConverter converter,
-            ExamApplicationValidator validator) {
-        this(new RecordScoreCmdExe(examDomainService, scoreDomainService, examEventService, converter, validator),
-                new GetScoreQueryExe(scoreDomainService, converter, validator),
-                new PageScoreQueryExe(scoreDomainService, converter, validator));
+            ExamApplicationConverter converter) {
+        this(new RecordScoreCmdExe(examDomainService, scoreDomainService, examEventService, converter),
+                new GetScoreQueryExe(scoreDomainService, converter),
+                new PageScoreQueryExe(scoreDomainService, converter));
     }
 
     @Override
-    @Transactional
     public ScoreResult record(RecordScoreCommand command) {
         return recordScoreCmdExe.execute(command);
+    }
+
+    @Override
+    public ScoreResult recordFromMessage(RecordScoreCommand command) {
+        return recordScoreCmdExe.executeFromMessage(command);
     }
 
     @Override

@@ -1,9 +1,7 @@
 package top.egon.cola.archetype.source.service.adapter.course.facade.impl;
 
 import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validation;
-import jakarta.validation.ValidatorFactory;
-import org.junit.jupiter.api.AfterAll;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import top.egon.cola.archetype.source.service.adapter.handler.GlobalFacadeExceptionHandler;
@@ -13,31 +11,22 @@ import top.egon.cola.archetype.source.service.application.course.manage.CourseMa
 import top.egon.cola.archetype.source.service.application.course.pojo.result.CourseResult;
 import top.egon.cola.archetype.source.service.common.enums.ApplicationErrorCode;
 import top.egon.cola.archetype.source.service.common.exception.ApplicationException;
+import top.egon.cola.archetype.source.service.common.enums.EvaluationDomainErrorCode;
+import top.egon.cola.archetype.source.service.common.exception.EvaluationDomainException;
 import top.egon.cola.archetype.source.service.facade.proto.CreateCourseRpcRequest;
-import top.egon.cola.component.common.core.validation.ValidationUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class CourseFacadeImplTest {
 
-    private static final ValidatorFactory VALIDATORS = Validation.buildDefaultValidatorFactory();
-
-    private final ValidationUtils validation = new ValidationUtils(VALIDATORS.getValidator());
     private final EvaluationFacadeConverter converter = Mappers.getMapper(EvaluationFacadeConverter.class);
 
-    @AfterAll
-    static void closeValidationFactory() {
-        VALIDATORS.close();
-    }
-
     private CourseFacadeImpl facade(CourseManage manage) {
-        return new CourseFacadeImpl(manage, converter, validation, new GlobalFacadeExceptionHandler());
+        return new CourseFacadeImpl(manage, converter, new GlobalFacadeExceptionHandler());
     }
 
     @Test
@@ -73,11 +62,19 @@ class CourseFacadeImplTest {
     }
 
     @Test
-    void rejects_an_invalid_request_before_the_use_case_runs() {
+    void maps_use_case_validation_and_domain_failures_to_the_wire() {
         CourseManage manage = mock(CourseManage.class);
+        when(manage.create(any())).thenThrow(new ConstraintViolationException(Set.of()))
+                .thenThrow(new EvaluationDomainException(
+                        EvaluationDomainErrorCode.COURSE_INACTIVE, "course inactive"));
+        var validation = facade(manage).createCourse(CreateCourseRpcRequest.getDefaultInstance());
+        assertThat(validation.getSuccess()).isFalse();
+        assertThat(validation.getCode()).isEqualTo("VALIDATION_FAILED");
+        assertThat(validation.hasData()).isFalse();
 
-        assertThatThrownBy(() -> facade(manage).createCourse(CreateCourseRpcRequest.getDefaultInstance()))
-                .isInstanceOf(ConstraintViolationException.class);
-        verifyNoInteractions(manage);
+        var rejection = facade(manage).createCourse(CreateCourseRpcRequest.getDefaultInstance());
+        assertThat(rejection.getSuccess()).isFalse();
+        assertThat(rejection.getCode()).isEqualTo("COURSE_INACTIVE");
+        assertThat(rejection.getMessage()).isEqualTo("course inactive");
     }
 }

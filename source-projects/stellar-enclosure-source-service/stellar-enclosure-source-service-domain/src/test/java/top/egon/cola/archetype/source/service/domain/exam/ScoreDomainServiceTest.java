@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ScoreDomainServiceTest {
 
     @Test
-    void shouldRejectDuplicateOrOutOfRangeScore() {
+    void shouldRejectOutOfRangeScore() {
         Course course = Course.create(1001L, new CourseCode("MATH-101"), "Math", 3);
         Exam exam = new Exam(new ExamId(4001L), new CourseId(course.getId()), "Midterm",
                 Instant.EPOCH, Instant.EPOCH.plusSeconds(60), ExamStatus.PUBLISHED);
@@ -29,8 +29,6 @@ class ScoreDomainServiceTest {
                 new ValidationUtils(Validation.buildDefaultValidatorFactory().getValidator()));
 
         assertThrows(EvaluationDomainException.class,
-                () -> validator.validate(exam, paper, 6001L, 101, false));
-        assertThrows(EvaluationDomainException.class,
-                () -> validator.validate(exam, paper, 6001L, 90, true));
+                () -> validator.validate(exam, paper, 101));
     }
 }

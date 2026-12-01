@@ -13,7 +13,7 @@ import java.util.List;
 public interface ScoreDAO extends EgonColaMapper<ScorePO> {
     ScorePO selectByExamIdAndId(
             @Param("examId") Long examId, @Param("id") Long id);
-    long countByExamIdAndStudentId(
+    ScorePO selectByExamIdAndStudentId(
             @Param("examId") Long examId, @Param("studentId") Long studentId);
     List<ScorePO> selectPageByExamId(
             @Param("examId") Long examId,

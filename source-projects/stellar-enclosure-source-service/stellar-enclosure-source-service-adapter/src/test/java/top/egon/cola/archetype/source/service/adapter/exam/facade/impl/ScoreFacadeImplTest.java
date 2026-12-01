@@ -1,6 +1,5 @@
 package top.egon.cola.archetype.source.service.adapter.exam.facade.impl;
 
-import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import top.egon.cola.archetype.source.service.adapter.handler.GlobalFacadeExceptionHandler;
@@ -11,7 +10,6 @@ import top.egon.cola.archetype.source.service.application.exam.pojo.query.GetSco
 import top.egon.cola.archetype.source.service.application.exam.pojo.result.ScoreResult;
 import top.egon.cola.archetype.source.service.facade.proto.GetScoreRpcRequest;
 import top.egon.cola.archetype.source.service.facade.proto.RecordScoreRpcRequest;
-import top.egon.cola.component.common.core.validation.ValidationUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -24,7 +22,6 @@ class ScoreFacadeImplTest {
 
     private ScoreFacadeImpl facade(ScoreManage manage) {
         return new ScoreFacadeImpl(manage, converter,
-                new ValidationUtils(Validation.buildDefaultValidatorFactory().getValidator()),
                 new GlobalFacadeExceptionHandler());
     }
 

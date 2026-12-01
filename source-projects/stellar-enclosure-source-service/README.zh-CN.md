@@ -13,11 +13,13 @@
 
 ```bash
 mvn install
-mvn -pl stellar-enclosure-source-service-starter -Pdev spring-boot:run
-mvn -Pprod -Drun.jvm-args="-Xms1g -Xmx2g" \
+RABBITMQ_ENABLED=false mvn -pl stellar-enclosure-source-service-starter -Pdev spring-boot:run
+mvn -Pprod -Drun.profile=prod,readwrite,outbox -Drun.jvm-args="-Xms1g -Xmx2g" \
   -Drun.server-port=8081 \
   -Drun.config-location=file:/etc/myapp/override.yml package
 ```
+
+`dev` 命令关闭 RabbitMQ，使用本地消息适配器。使用打包后的 `prod,readwrite,outbox` 参数启动前，按 **Repository、CQE 与 PostgreSQL** 一节配置主副库连接并准备 `egon_outbox` schema。
 
 Maven 在 `process-resources` 阶段生成 `stellar-enclosure-source-service-starter/target/launch.args`，打包时也会生成。
 切换 profile 或 `-Drun.*` 参数后，无须 `clean` 即可更新文件。此执行仅使用 `@...@`
@@ -117,13 +119,15 @@ Domain 显式声明父 POM 管理的 Lombok，作用域为 `provided`，保证 c
 - Course RPC 创建具有唯一规范化 code 的课程，读取课程、分页查询课程，并在时间范围不重叠的情况下安排课程。
 - Exam RPC 为课程创建考试，关联一张试卷，并且只在试卷就绪后发布考试。
 - Score RPC 记录并查询经过校验的分数。RabbitMQ score command 通过 `RecordScoreConsumer` 进入，然后委托给同一个 Application 用例。
-- `domain/course/service` 与 `domain/exam/service` 中的 Domain 事件服务契约描述课程安排、考试发布和分数记录；Infrastructure 提供实现，并把消息交给与领域无关的 `infrastructure/mq` 发送边界，该边界有本地和 RabbitMQ 两种实现。
+- `domain/course/service` 与 `domain/exam/service` 中的 Domain 事件服务契约描述课程安排、考试发布和分数记录。Infrastructure 将这些事实映射为现有 RabbitMQ 载荷及声明式路由。
 
-RabbitMQ 支持有意保持为基础传输能力。示例不承诺重试、死信队列、幂等 inbox、事务 outbox，或超出 broker 配置行为之外的投递保证。
+出站事件由 TransactionalOutbox 在业务写事务内同步入队。组件将已提交记录投递到既有 Exchange 和 Routing Key，启用 mandatory、correlated confirms、returns，并处理重试和终止失败。启用 Broker 时采用至少一次投递，仍依赖消费端幂等。`RABBITMQ_ENABLED=false` 使用本地适配器，此时没有持久投递。
+
+原型统一父 POM 定义 `stellar-enclosure.outbox.version`。Service 项目在依赖管理中显式选用该版本，由 Infrastructure 声明 Starter 依赖。
 
 ## 运行 Profile 与集成
 
-`dev` 是本地工作站开发和 `feature/*` 分支验证的默认 profile，使用由环境变量提供的 PostgreSQL、RabbitMQ 和 COLA RPC 集成。
+`dev` 是本地工作站开发和 `feature/*` 分支验证的默认 profile。需要 PostgreSQL 和 RabbitMQ 投递时选 `dev,readwrite,outbox`，本地消息模式设置 `RABBITMQ_ENABLED=false`。
 
 Maven 测试会自动选择 `test`，`dev`、`release/*` 和 `hotfix/*` 分支的测试流水线也使用该 profile。它使用 PostgreSQL 兼容模式的 H2，关闭 RabbitMQ publisher 和 listener；若启用了可选对端集成，还会选择确定性的本地 `OrganizationDirectoryClient` 实现。因此不需要 RabbitMQ、PostgreSQL 或外部 COLA RPC provider。
 
@@ -166,11 +170,13 @@ Maven 测试会自动选择 `test`，`dev`、`release/*` 和 `hotfix/*` 分支�
 
 算法固定为 mix64-v1，T/B 是不超过 1024 的二次幂，乘积不超过 4096。库间均衡还依赖均衡 slot map 和租户负载；没有自动重分布。Query 缺次级键/范围查询受 fanout 上限约束，Command 必须有精确键。修改分布配置需配套新建表/迁移设计，不能直接套用测试模板到已有业务库。
 
-数据源与拓扑由 Common MyBatis-Plus 组件统一管理，并提供受管 `EgonColaPostgreDdlRunner` bean。显式传入目标后，它按 `repository-manifest.json` 对物理 PRIMARY 执行 `db/egon-mp/V20260913_001__initialize_repository_schema.sql`：空库首次初始化，受管库验证 checksum/前缀/路由指纹，非空未受管库报 REBUILD_REQUIRED。启动迁移默认关闭；在 `readwrite` profile 中设置 `EGON_MP_AUTO_MIGRATE=true` 后，组件按 manifest 的所有版本迁移三个物理主库、验证路由表并等待副本回放 WAL。新增对齐版本只将空的旧 `_0/_1` 分片表改名为 `_t0/_t1`；若表有数据则失败。已有受管库若路由指纹不同，必须另行规划迁移，不会自动接管。`db/migration/sharding/**` 下的 `B*`/`V*` 旧脚本原样保留作档案，不再作为本脚手架运行入口。
+数据源与拓扑由 Common MyBatis-Plus 组件统一管理，并提供受管 `EgonColaPostgreDdlRunner` bean。显式传入目标后，它按 `repository-manifest.json` 对物理 PRIMARY 执行 `db/egon-mp/V20260913_001__initialize_repository_schema.sql`：空库首次初始化，受管库验证 checksum/前缀/路由指纹，非空未受管库报 REBUILD_REQUIRED。启动迁移默认关闭。应用当前 manifest 至 `V20261201_002` 时，在环境 profile 后同时启用 `readwrite,outbox` 并设置 `EGON_MP_AUTO_MIGRATE=true`。启动过程会验证路由表并等待副本回放 WAL。新增对齐版本只将空的旧 `_0/_1` 分片表改名为 `_t0/_t1`；若表有数据则失败。已有受管库若路由指纹不同，必须另行规划迁移，不会自动接管。`db/migration/sharding/**` 下的 `B*`/`V*` 旧脚本原样保留作档案，不再作为本脚手架运行入口。
 
 读写分离使用 PostgreSQL 自身复制；启用 `readwrite` 后，普通业务查询（包括事务内查询）走 ROUND_ROBIN 副本，写入走对应主库。业务锁定读及强制主库 Hint 会被拒绝。副本延迟可能导致写后查询暂时读到旧数据；跨物理组写入会拒绝并标记回滚。不自动创建副本或故障选主。
 
-按环境 profile、`readwrite` 的顺序启用，例如 `SPRING_PROFILES_ACTIVE=prod,readwrite`。除现有三个主库 URL 外，还必须提供 `EVALUATION_SHARDING_MASTER_DATA_REPLICA_URL`、`EVALUATION_SHARDING_SHARD_0_REPLICA_URL` 和 `EVALUATION_SHARDING_SHARD_1_REPLICA_URL`；`EVALUATION_SHARDING_REPLICA_USERNAME`、`EVALUATION_SHARDING_REPLICA_PASSWORD` 可单独配置副本账号。每个地址必须是对应分组的真实副本，单独切换模式变量不会补齐数据源。既有库切换拓扑前应规划并核验路由指纹及数据迁移。
+启用 `readwrite` 时，除现有三个主库 URL 外，还需提供 `EVALUATION_SHARDING_MASTER_DATA_REPLICA_URL`、`EVALUATION_SHARDING_SHARD_0_REPLICA_URL` 和 `EVALUATION_SHARDING_SHARD_1_REPLICA_URL`。`EVALUATION_SHARDING_REPLICA_USERNAME` 和 `EVALUATION_SHARDING_REPLICA_PASSWORD` 可单独配置副本账号。每个副本地址必须指向对应分组的真实副本。既有库切换拓扑前应规划并核验路由指纹及数据迁移。
+
+启用 RabbitMQ 投递时使用 `SPRING_PROFILES_ACTIVE=prod,readwrite,outbox`。启动前在三个 PostgreSQL 主库准备空的 `egon_outbox` schema，并授权迁移角色访问。受管 DDL runner 按别名和 schema 排序，先对技术目标执行组件 manifest。首次批准升级时，在完整组合 profile 下设置 `EGON_MP_AUTO_MIGRATE=true`，让项目 `V20261201_002` 记录最终路由指纹。若组件消息表不存在，该版本会中止。后续正常启动可使用默认的 `EGON_MP_AUTO_MIGRATE=false`。已迁移的环境临时关闭 RabbitMQ 时保留 `readwrite,outbox`。Outbox 与业务事务使用同一逻辑数据源，每条事件写入业务步骤已固定的主库组。
 
 受管进程按 `EGON_ID_REDIS_ENV` 与 `EGON_ID_REDIS_APP` 从 Redis Cluster 获取发号租约。各 profile 保持同一 MP 配置键；dev 才开启诊断，原始 recorder logger 为 OFF。动态表名默认关闭，只接受明确映射；MybatisBatch 在调用方事务中执行。
 

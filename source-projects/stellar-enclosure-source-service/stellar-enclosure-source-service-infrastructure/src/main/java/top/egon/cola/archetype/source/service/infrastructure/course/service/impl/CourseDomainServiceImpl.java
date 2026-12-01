@@ -19,8 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.OptimisticLockingFailureException;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
 import java.time.Instant;
@@ -28,7 +27,6 @@ import java.util.List;
 import java.util.Optional;
 
 @Slf4j
-@Validated
 @Service("courseDomainService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class CourseDomainServiceImpl
@@ -51,13 +49,14 @@ public class CourseDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Course save(Course course) {
         CoursePO po = courseConverter.toTarget(course);
-        CoursePO current = po.getId() == null ? null : courseRepository.getById(po.getId());
-        if (current != null) { courseConverter.updateMetadata(po, current); }
-        boolean written = current == null ? courseRepository.saveCached(po) : courseRepository.updateCachedById(po);
-        if (!written) { throw new org.springframework.dao.OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT"); }
+        boolean written = po.getVersion() == null
+                ? courseRepository.saveCached(po)
+                : courseRepository.updateCachedById(po);
+        if (!written) {
+            throw new OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT");
+        }
 
         return courseConverter.toSource(po);
     }
@@ -103,13 +102,14 @@ public class CourseDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public CourseSchedule saveSchedule(CourseSchedule schedule) {
         CourseSchedulePO po = courseScheduleConverter.toTarget(schedule);
-        CourseSchedulePO current = po.getId() == null ? null : courseScheduleRepository.getById(po.getId());
-        if (current != null) { courseScheduleConverter.updateMetadata(po, current); }
-        boolean written = current == null ? courseScheduleRepository.save(po) : courseScheduleRepository.updateById(po);
-        if (!written) { throw new org.springframework.dao.OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT"); }
+        boolean written = po.getVersion() == null
+                ? courseScheduleRepository.save(po)
+                : courseScheduleRepository.updateById(po);
+        if (!written) {
+            throw new OptimisticLockingFailureException("VERSIONED_WRITE_CONFLICT");
+        }
 
         return courseScheduleConverter.toSource(po);
     }

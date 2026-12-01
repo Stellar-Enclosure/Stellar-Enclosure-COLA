@@ -54,7 +54,7 @@ spec:
             - secretRef:
                 name: stellar-enclosure-source-service-credentials-v1
           env:
-            - {name: SPRING_PROFILES_ACTIVE, value: prod}
+            - {name: SPRING_PROFILES_ACTIVE, value: "prod,readwrite,outbox"}
             - {name: SERVER_PORT, value: "8081"}
             - {name: SERVER_SHUTDOWN, value: graceful}
             - {name: SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE, value: 30s}

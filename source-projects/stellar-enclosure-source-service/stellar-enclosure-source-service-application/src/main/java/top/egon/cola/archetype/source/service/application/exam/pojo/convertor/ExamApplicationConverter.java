@@ -24,7 +24,7 @@ public interface ExamApplicationConverter extends BaseForwardConverter<Exam, Exa
     @Mapping(target = "title", source = "title")
     @Mapping(target = "startsAt", source = "startsAt")
     @Mapping(target = "endsAt", source = "endsAt")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "status", source = "status.externalCode")
     ExamDetailResult toTarget(Exam source);
 
     /** Callable contract kept from the previous hand-written projection. */
@@ -36,7 +36,7 @@ public interface ExamApplicationConverter extends BaseForwardConverter<Exam, Exa
     @Mapping(target = "examId", source = "examId.value")
     @Mapping(target = "title", source = "title")
     @Mapping(target = "totalPoints", source = "totalPoints")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "status", source = "status.externalCode")
     ExamPaperResult toResult(ExamPaper source);
 
     @Mapping(target = "id", source = "id")
@@ -44,6 +44,6 @@ public interface ExamApplicationConverter extends BaseForwardConverter<Exam, Exa
     @Mapping(target = "courseId", source = "courseId.value")
     @Mapping(target = "studentId", source = "studentId")
     @Mapping(target = "points", source = "points.value")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "status", source = "status.externalCode")
     ScoreResult toResult(Score source);
 }

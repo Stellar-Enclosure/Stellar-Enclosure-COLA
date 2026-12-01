@@ -1,9 +1,10 @@
 package top.egon.cola.archetype.source.service.application.course.executor.command;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import top.egon.cola.archetype.source.service.application.course.pojo.command.CreateCourseCommand;
 import top.egon.cola.archetype.source.service.application.course.pojo.convertor.CourseApplicationConverter;
 import top.egon.cola.archetype.source.service.application.course.pojo.result.CourseResult;
-import top.egon.cola.archetype.source.service.application.course.validators.CourseApplicationValidator;
 import top.egon.cola.archetype.source.service.common.enums.ApplicationErrorCode;
 import top.egon.cola.archetype.source.service.common.exception.ApplicationException;
 import top.egon.cola.archetype.source.service.domain.course.entities.Course;
@@ -29,12 +30,8 @@ public class CreateCourseCmdExe {
     @Qualifier("courseApplicationConverterImpl")
     private final CourseApplicationConverter converter;
 
-    @Qualifier("courseApplicationValidator")
-    private final CourseApplicationValidator validator;
-
     @Transactional
-    public CourseResult execute(CreateCourseCommand command) {
-        validator.require(command != null, "create course command is required");
+    public CourseResult execute(@NotNull @Valid CreateCourseCommand command) {
         CourseCode code = new CourseCode(command.code());
         if (courseDomainService.existsByCode(code)) {
             throw new ApplicationException(

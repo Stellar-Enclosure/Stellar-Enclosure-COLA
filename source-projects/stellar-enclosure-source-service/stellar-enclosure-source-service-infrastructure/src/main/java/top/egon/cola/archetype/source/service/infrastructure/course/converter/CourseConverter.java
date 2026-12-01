@@ -6,8 +6,6 @@ import top.egon.cola.archetype.source.service.domain.course.vos.CourseCode;
 import top.egon.cola.archetype.source.service.infrastructure.course.po.CoursePO;
 import org.mapstruct.Mapper;
 import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
-import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.ObjectFactory;
 import org.mapstruct.Mapping;
@@ -18,16 +16,14 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 public interface CourseConverter extends BaseConverter<Course, CoursePO> {
 
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
     @Mapping(target = "updateUserId", ignore = true)
     @Mapping(target = "updateTime", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "version", ignore = true)
     @Mapping(target = "code", expression = "java(source.getCode().value())")
-    @Mapping(target = "status", expression = "java(source.getStatus().name())")
+    @Mapping(target = "status", expression = "java(source.getStatus().getExternalCode())")
     CoursePO toTarget(Course source);
 
     @Override
@@ -42,14 +38,8 @@ public interface CourseConverter extends BaseConverter<Course, CoursePO> {
         course.setCode(new CourseCode(target.getCode()));
         course.setName(target.getName());
         course.setCredit(target.getCredit());
-        course.setStatus(CourseStatus.valueOf(target.getStatus()));
+        course.setStatus(CourseStatus.fromExternalCode(target.getStatus()));
+        course.setVersion(target.getVersion());
         return course;
     }
-    @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "id", source = "id")
-    @Mapping(target = "tenantId", source = "tenantId")
-    @Mapping(target = "createUserId", source = "createUserId")
-    @Mapping(target = "createTime", source = "createTime")
-    @Mapping(target = "version", source = "version")
-    void updateMetadata(@MappingTarget CoursePO target, CoursePO source);
 }

@@ -19,7 +19,10 @@ class RepositoryPersistenceContractTest {
         try (var paths = Files.walk(Path.of("src/main/java"))) {
             var repositories = paths.filter(p -> p.toString().endsWith("Repository.java")).toList();
             assertThat(repositories).hasSizeGreaterThanOrEqualTo(5);
-            for (var repository : repositories) { assertThat(Files.readString(repository)).contains("extends EgonColaRepository<", "@Validated", "@RequiredArgsConstructor"); }
+            for (var repository : repositories) {
+                assertThat(Files.readString(repository)).contains("extends EgonColaRepository<", "@RequiredArgsConstructor")
+                        .doesNotContain("@Validated");
+            }
         }
     }
 }

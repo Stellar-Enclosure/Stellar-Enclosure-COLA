@@ -8,7 +8,6 @@ import top.egon.cola.archetype.source.service.application.course.pojo.query.GetC
 import top.egon.cola.archetype.source.service.application.course.pojo.query.PageCourseQuery;
 import top.egon.cola.archetype.source.service.application.course.pojo.result.CourseResult;
 import top.egon.cola.archetype.source.service.application.course.pojo.result.CourseScheduleResult;
-import top.egon.cola.archetype.source.service.application.course.validators.CourseApplicationValidator;
 import top.egon.cola.archetype.source.service.application.pojo.result.PageResult;
 import top.egon.cola.archetype.source.service.domain.course.service.CourseEventService;
 import top.egon.cola.archetype.source.service.domain.course.service.CourseDomainService;
@@ -17,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.service.application.course.executor.command.CreateCourseCmdExe;
 import top.egon.cola.archetype.source.service.application.course.executor.command.ScheduleCourseCmdExe;
@@ -44,22 +42,19 @@ public class CourseManageImpl implements CourseManage {
 
     public CourseManageImpl(CourseEventService courseEventService,
             CourseDomainService courseDomainService,
-            CourseApplicationConverter converter,
-            CourseApplicationValidator validator) {
-        this(new CreateCourseCmdExe(courseDomainService, converter, validator),
-                new ScheduleCourseCmdExe(courseEventService, courseDomainService, converter, validator),
-                new GetCourseQueryExe(courseDomainService, converter, validator),
-                new PageCourseQueryExe(courseDomainService, converter, validator));
+            CourseApplicationConverter converter) {
+        this(new CreateCourseCmdExe(courseDomainService, converter),
+                new ScheduleCourseCmdExe(courseEventService, courseDomainService, converter),
+                new GetCourseQueryExe(courseDomainService, converter),
+                new PageCourseQueryExe(courseDomainService, converter));
     }
 
     @Override
-    @Transactional
     public CourseResult create(CreateCourseCommand command) {
         return createCourseCmdExe.execute(command);
     }
 
     @Override
-    @Transactional
     public CourseScheduleResult schedule(ScheduleCourseCommand command) {
         return scheduleCourseCmdExe.execute(command);
     }

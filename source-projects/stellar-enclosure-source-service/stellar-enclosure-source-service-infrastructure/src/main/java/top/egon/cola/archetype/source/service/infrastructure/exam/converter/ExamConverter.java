@@ -7,8 +7,6 @@ import top.egon.cola.archetype.source.service.domain.exam.vos.ExamId;
 import top.egon.cola.archetype.source.service.infrastructure.exam.po.ExamPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
-import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.ObjectFactory;
 import org.mapstruct.Mapping;
@@ -20,16 +18,14 @@ public interface ExamConverter extends BaseConverter<Exam, ExamPO> {
 
     @Override
     @Mapping(target = "id", expression = "java(source.getId().value())")
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
     @Mapping(target = "createTime", ignore = true)
     @Mapping(target = "updateUserId", ignore = true)
     @Mapping(target = "updateTime", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "version", ignore = true)
     @Mapping(target = "courseId", expression = "java(source.getCourseId().value())")
-    @Mapping(target = "status", expression = "java(source.getStatus().name())")
+    @Mapping(target = "status", expression = "java(source.getStatus().getExternalCode())")
     ExamPO toTarget(Exam source);
 
     @Override
@@ -41,13 +37,6 @@ public interface ExamConverter extends BaseConverter<Exam, ExamPO> {
     default Exam restoreDomain(ExamPO target) {
         return new Exam(
                 new ExamId(target.getId()), new CourseId(target.getCourseId()), target.getTitle(),
-                target.getStartsAt(), target.getEndsAt(), ExamStatus.valueOf(target.getStatus()));
+                target.getStartsAt(), target.getEndsAt(), ExamStatus.fromExternalCode(target.getStatus()), target.getVersion());
     }
-    @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "id", source = "id")
-    @Mapping(target = "tenantId", source = "tenantId")
-    @Mapping(target = "createUserId", source = "createUserId")
-    @Mapping(target = "createTime", source = "createTime")
-    @Mapping(target = "version", source = "version")
-    void updateMetadata(@MappingTarget ExamPO target, ExamPO source);
 }

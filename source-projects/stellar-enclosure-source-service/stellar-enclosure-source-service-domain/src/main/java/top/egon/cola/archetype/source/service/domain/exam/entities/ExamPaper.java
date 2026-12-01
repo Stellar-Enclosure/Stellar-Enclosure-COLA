@@ -10,6 +10,7 @@ public final class ExamPaper {
     private final String title;
     private final int totalPoints;
     private ExamPaperStatus status;
+    private final Long version;
 
     public ExamPaper(
             Long id,
@@ -17,11 +18,22 @@ public final class ExamPaper {
             String title,
             int totalPoints,
             ExamPaperStatus status) {
+        this(id, examId, title, totalPoints, status, null);
+    }
+
+    public ExamPaper(
+            Long id,
+            ExamId examId,
+            String title,
+            int totalPoints,
+            ExamPaperStatus status,
+            Long version) {
         this.id = id;
         this.examId = examId;
         this.title = title;
         this.totalPoints = totalPoints;
         this.status = status;
+        this.version = version;
     }
 
     public void publish() { status = ExamPaperStatus.PUBLISHED; }
@@ -30,4 +42,5 @@ public final class ExamPaper {
     public String getTitle() { return title; }
     public int getTotalPoints() { return totalPoints; }
     public ExamPaperStatus getStatus() { return status; }
+    public Long getVersion() { return version; }
 }
