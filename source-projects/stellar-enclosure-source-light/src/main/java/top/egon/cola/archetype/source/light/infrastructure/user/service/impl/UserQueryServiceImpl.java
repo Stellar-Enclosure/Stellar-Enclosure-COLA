@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.light.domain.user.service.UserQueryService;
 import top.egon.cola.archetype.source.light.domain.user.vos.ExternalUser;
 import top.egon.cola.archetype.source.light.infrastructure.user.client.UserQueryClient;
@@ -13,7 +12,6 @@ import top.egon.cola.archetype.source.light.infrastructure.user.client.UserQuery
 import java.util.Optional;
 
 /** User query capability; transport is delegated to the bound client implementation. */
-@Validated
 @Service("userQueryService")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 @Slf4j

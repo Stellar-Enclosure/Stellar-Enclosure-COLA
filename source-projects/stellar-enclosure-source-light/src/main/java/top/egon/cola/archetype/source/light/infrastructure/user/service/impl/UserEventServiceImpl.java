@@ -22,6 +22,6 @@ public class UserEventServiceImpl implements UserEventService {
 
     @Override
     public void publish(UserEvent event) {
-        mqMessageService.publish(MqRouteEnum.resolveProducer(event.type()), event);
+        mqMessageService.publish(MqRouteEnum.resolveProducer(event.type()), event, event.eventId().toString());
     }
 }

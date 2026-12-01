@@ -7,7 +7,6 @@ import top.egon.cola.archetype.source.light.domain.teaching.vos.Semester;
 import top.egon.cola.archetype.source.light.infrastructure.teaching.po.SchoolClassPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.ObjectFactory;
@@ -20,7 +19,6 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 public interface SchoolClassPOConverter extends BaseConverter<SchoolClass, SchoolClassPO> {
 
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", expression = "java(source.id().value())")
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
@@ -31,7 +29,7 @@ public interface SchoolClassPOConverter extends BaseConverter<SchoolClass, Schoo
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "name", expression = "java(source.name())")
     @Mapping(target = "semester", expression = "java(source.semester().value())")
-    @Mapping(target = "status", expression = "java(source.status().name())")
+    @Mapping(target = "status", expression = "java(source.status().externalCode())")
     SchoolClassPO toTarget(SchoolClass source);
 
     @Override
@@ -42,7 +40,7 @@ public interface SchoolClassPOConverter extends BaseConverter<SchoolClass, Schoo
     @Named("restoreDomain")
     default SchoolClass restoreDomain(SchoolClassPO target) {
         return new SchoolClass(new SchoolClassId(target.getId()), target.getName(),
-                new Semester(target.getSemester()), SchoolClassStatus.valueOf(target.getStatus()));
+                new Semester(target.getSemester()), SchoolClassStatus.fromExternalCode(target.getStatus()));
     }
 
     @BeanMapping(ignoreByDefault = true)

@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * never tenant, identifier, SQL or payload content.
  */
 @Aspect
-@Component
+@Component("daoMonitorAspect")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class DaoMonitorAspect {
     private final MeterRegistry meterRegistry;

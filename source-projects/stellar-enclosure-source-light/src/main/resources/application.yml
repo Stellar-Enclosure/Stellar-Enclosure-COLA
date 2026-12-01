@@ -84,6 +84,10 @@ spring:
     deserialization:
       fail-on-unknown-properties: false
   rabbitmq:
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
     listener:
       simple:
         retry:
@@ -202,6 +206,13 @@ egon:
         lock:
           wait-time: PT0.5S
           lease-time: PT10S
+      transactional-outbox:
+        enabled: ${app.integrations.rabbitmq.enabled:false}
+        rabbitmq:
+          enabled: ${app.integrations.rabbitmq.enabled:false}
+        storage:
+          mp:
+            auto-initialize-ddl: ${EGON_MP_AUTO_MIGRATE:false}
       mybatis-plus:
         enabled: true
         tenant-id:

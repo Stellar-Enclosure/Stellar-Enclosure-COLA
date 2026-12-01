@@ -36,7 +36,6 @@ public class UserRepository extends EgonColaRepository<UserDAO, UserPO> {
     @Qualifier("userDAO")
     private final UserDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     @Qualifier("egonColaCacheMutationExecutor")

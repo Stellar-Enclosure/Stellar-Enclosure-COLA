@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.archetype.source.light.application.teaching.manage.SchoolClassManage;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.CreateSchoolClassCommand;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.ScheduleCourseCommand;
@@ -48,13 +47,11 @@ public class SchoolClassManageImpl implements SchoolClassManage {
     }
 
     @Override
-    @Transactional
     public SchoolClassResult create(CreateSchoolClassCommand command) {
         return createSchoolClassCmdExe.execute(command);
     }
 
     @Override
-    @Transactional
     public SchoolClassResult schedule(ScheduleCourseCommand command) {
         return scheduleCourseCmdExe.execute(command);
     }

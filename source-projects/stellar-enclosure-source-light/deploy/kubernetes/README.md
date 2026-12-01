@@ -1,5 +1,7 @@
 # Kubernetes delivery
 
+The image and workload default to `prod,readwrite,outbox`. Set the existing `LIGHT_SHARDING_MASTER_DATA_REPLICA_URL`, `LIGHT_SHARDING_SHARD_0_REPLICA_URL` and `LIGHT_SHARDING_SHARD_1_REPLICA_URL` for the three corresponding replicas. Before the approved migration startup, provision an empty `egon_outbox` schema on each primary and follow the Transactional Outbox instructions in the generated project README. Keep the same topology profile if stopping broker delivery on an already migrated database.
+
 Use this workload example as input to the platform release assembler. Set the approved namespace, image digest, ServiceAccount identity, and resource names in the release inventory. The example hostname under `example.invalid` reserves the image field for that digest.
 
 - Provision the versioned settings ConfigMap with the app's database and integration coordinates, approved Redis Cluster nodes, `EGON_ID_REDIS_ENV` and `EGON_ID_REDIS_APP`. Use a consistent lease scope across stable and canary releases that can write into the same data space.

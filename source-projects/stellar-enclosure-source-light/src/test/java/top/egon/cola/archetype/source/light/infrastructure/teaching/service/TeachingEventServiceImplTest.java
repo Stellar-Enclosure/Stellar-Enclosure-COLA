@@ -36,7 +36,7 @@ class TeachingEventServiceImplTest {
 
     @Test
     void rejects_an_unregistered_event_type_before_touching_the_broker() {
-        TeachingEvent unknown = new TeachingEvent("unknown.created", 1L, Instant.now());
+        TeachingEvent unknown = new TeachingEvent("unknown.created", 1L, Instant.now(), java.util.UUID.randomUUID(), "v1");
 
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> service.publish(unknown));
 

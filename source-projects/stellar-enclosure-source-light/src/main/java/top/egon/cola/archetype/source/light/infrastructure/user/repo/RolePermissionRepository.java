@@ -29,7 +29,6 @@ public class RolePermissionRepository extends EgonColaRepository<RolePermissionD
     @Qualifier("rolePermissionDAO")
     private final RolePermissionDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     public List<RolePermissionPO> selectByRoleCodeIn(@NotNull @Size(max = 10000) Collection<String> roleCodes) {

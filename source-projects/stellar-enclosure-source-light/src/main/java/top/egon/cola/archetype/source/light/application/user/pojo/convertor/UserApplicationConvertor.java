@@ -26,11 +26,11 @@ public interface UserApplicationConvertor extends BaseForwardConverter<User, Use
     @Mapping(target = "id", expression = "java(source.id().value())")
     @Mapping(target = "name", expression = "java(source.name())")
     @Mapping(target = "email", expression = "java(source.email())")
-    @Mapping(target = "status", expression = "java(source.status().name())")
+    @Mapping(target = "status", expression = "java(source.status().externalCode())")
     UserResult toTarget(User source);
 
     @Mapping(target = "roleCode", expression = "java(role.code().value())")
     @Mapping(target = "permissionCode", expression = "java(permission.code().value())")
-    @Mapping(target = "status", expression = "java(permission.status().name())")
+    @Mapping(target = "status", expression = "java(permission.status().externalCode())")
     PermissionResult toPermissionResult(Role role, Permission permission);
 }

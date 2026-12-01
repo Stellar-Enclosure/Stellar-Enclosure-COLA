@@ -183,7 +183,8 @@ def assertRuntimeConfigFiles = { resourcesDir ->
         "application-dev.yml",
         "application-test.yml",
         "application-prod.yml",
-        "application-readwrite.yml"
+        "application-readwrite.yml",
+        "application-outbox.yml"
     ].each {
         assertFile("${resourcesDir}/${it}")
     }
@@ -193,6 +194,7 @@ def assertRuntimeConfigFiles = { resourcesDir ->
             .sort()
     assert profileConfigNames == [
         "application-dev.yml",
+        "application-outbox.yml",
         "application-prod.yml",
         "application-readwrite.yml",
         "application-test.yml"
@@ -248,6 +250,9 @@ assertPortableDockerfile("target/*.jar", "8080 50051", "8080")
 assert !new File(generatedProjectDir, "deploy/compose").exists()
 assert !new File(generatedProjectDir, "deploy/env").exists()
 def workload = assertFile("deploy/kubernetes/workload.yaml").text
+assert workload.contains('name: SPRING_PROFILES_ACTIVE, value: "prod,readwrite,outbox"')
+assert assertFile('deploy/container/Dockerfile').text.contains('SPRING_PROFILES_ACTIVE=prod,readwrite,outbox')
+
 def workloadApp = new XmlSlurper(false, false).parse(assertFile("pom.xml")).artifactId.text()
 [
     "name: ${workloadApp}-http",
@@ -373,28 +378,16 @@ def assertSpringBootLayeredJarPlugin = { pomModel ->
         it.groupId.text() == "org.projectlombok" && it.artifactId.text() == "lombok"
     }: "Expected spring-boot-maven-plugin to exclude org.projectlombok:lombok"
 }
-def assertVersionProperty = { pomModel, propertyName ->
-    assert pomModel.properties."${propertyName}".text().trim():
-            "Expected non-empty ${propertyName}"
+assert !pomXml.dependencyManagement.dependencies.dependency.any {
+    it.artifactId.text() == "stellar-enclosure-components-bom"
+}: "Components BOM is inherited from the published archetypes parent"
+['java.version', 'stellar-enclosure.version', 'lombok.version',
+ 'lombok.mapstruct.binding.version', 'mapstruct-plus.version', 'stellar-enclosure.outbox.version'].each { name ->
+    assert pomXml.properties."${name}".isEmpty(): "Version must be inherited: ${name}"
 }
-def assertEgonColaBom = { pomModel ->
-    assertVersionProperty(pomModel, "stellar-enclosure.version")
-    assert !pomModel.dependencyManagement.dependencies.dependency.any {
-        it.artifactId.text() == "stellar-enclosure-components-bom"
-    }: "Components BOM is inherited from the published archetypes parent"
-}
-
-assert pomXml.properties.'java.version'.text() == "25"
 assert !pom.contains("<artifactId>shardingsphere-jdbc</artifactId>")
 assert !pom.contains("<artifactId>shardingsphere-sharding-core</artifactId>")
 assert pom.contains("<artifactId>stellar-enclosure-component-common-id-starter</artifactId>")
-[
-    "lombok.version",
-    "lombok.mapstruct.binding.version",
-    "mapstruct-plus.version"
-].each { assertVersionProperty(pomXml, it) }
-assert pomXml.properties.'lombok.mapstruct.binding.version'.text() == "0.2.0"
-assertEgonColaBom(pomXml)
 [
     "spring-boot-starter-graphql",
     "spring-boot-starter-amqp",
@@ -407,6 +400,15 @@ assertEgonColaBom(pomXml)
     assert pom.contains("<artifactId>${artifactId}</artifactId>")
 }
 assert pom.contains("<artifactId>stellar-enclosure-component-common-mybatis-plus-sharding-jdbc-ext-spring-boot-starter</artifactId>")
+def outboxDependency = pomXml.dependencies.dependency.find {
+    it.groupId.text() == "top.egon" && it.artifactId.text() == "stellar-enclosure-component-transactional-outbox-starter"
+}
+assert outboxDependency.size() == 1 && outboxDependency.version.isEmpty()
+def managedOutbox = pomXml.dependencyManagement.dependencies.dependency.findAll {
+    it.groupId.text() == "top.egon" && it.artifactId.text() == "stellar-enclosure-component-transactional-outbox-starter"
+}
+assert managedOutbox.size() == 1 && managedOutbox[0].version.text() == '${stellar-enclosure.outbox.version}'
+
 assert !pom.contains("spring-boot-starter-data-jpa")
 assert !pom.contains("<artifactId>mybatis-plus-spring-boot-starter</artifactId>")
 assert pom.contains("<artifactId>stellar-enclosure-component-common-core</artifactId>")
@@ -451,9 +453,9 @@ def lombokConfig = assertFile("lombok.config").text
     "lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Value",
     "lombok.addLombokGeneratedAnnotation = true",
     "lombok.anyConstructor.addConstructorProperties = true",
-    "lombok.data.flagUsage = warning",
     "lombok.val.flagUsage = warning"
 ].each { expected -> assert lombokConfig.contains(expected) }
+assert !lombokConfig.contains("lombok.data.flagUsage")
 
 assertRuntimeConfigFiles("src/main/resources")
 
@@ -932,7 +934,7 @@ assert !pom.contains("<artifactId>flyway-maven-plugin</artifactId>")
     "teaching/client/impl/LocalTeachingQueryClientImpl",
     "mq/MqMessageService",
     "mq/MqRouteEnum",
-    "mq/impl/RabbitMqMessageServiceImpl",
+    "mq/impl/OutboxMqMessageServiceImpl",
     "config/TransactionCompletionExecutor",
     "config/LocalAdapterConfiguration"
 ].each { typePath ->
@@ -965,7 +967,8 @@ assertFile("src/test/java/it/pkg/infrastructure/config/TransactionCompletionExec
     "teaching/client/RestTeachingQueryClientImplTest",
     "user/service/UserEventServiceImplTest",
     "teaching/service/TeachingEventServiceImplTest",
-    "mq/RabbitMqMessageServiceImplTest",
+    "mq/LightOutboxTransactionTest",
+    "mq/LightRabbitOutboxDeliveryTest",
     "user/validators/UserInfrastructureValidatorTest",
     "teaching/validators/TeachingInfrastructureValidatorTest",
     "aop/InfrastructureAspectTest",
@@ -1112,12 +1115,13 @@ def coursePo = assertFile(
 assert coursePo.contains("@Data")
 assert coursePo.contains("@NoArgsConstructor")
 assert coursePo.contains("@AllArgsConstructor")
-assert coursePo.contains("@Builder")
+assert coursePo.contains("@SuperBuilder")
+assert coursePo.contains("@EqualsAndHashCode(callSuper = true)")
 assert coursePo.contains("@Accessors(chain = true)")
 assert coursePo.contains("@TableName")
 assert coursePo.contains("extends EgonModel<CoursePO>")
 assert !coursePo.contains("@RequiredArgsConstructor")
-assert !coursePo.contains("@SuperBuilder")
+assert !coursePo.contains("@Builder")
 def rabbitMqConfig = assertFile(
         "src/main/java/it/pkg/infrastructure/config/RabbitMqConfig.java").text
 assert rabbitMqConfig.contains("@RequiredArgsConstructor")
@@ -1245,7 +1249,7 @@ def architecturePlugin = pomXml.build.plugins.plugin.find {
             it.artifactId.text() == "stellar-enclosure-component-bytecode-architecture-maven-plugin"
 }
 assert architecturePlugin
-assert architecturePlugin.version.text() == '${stellar-enclosure.version}'
+assert architecturePlugin.version.isEmpty(): "Architecture plugin version is parent-managed"
 assert architecturePlugin.executions.execution.goals.goal*.text().contains("check")
 assertFile("target/egon-cola-architecture/architecture-report.json")
 assert generatedPoms.every { !it.text.contains("archunit-junit5") && !it.text.contains("archunit.version") }
@@ -1336,7 +1340,6 @@ assert releasedParent.groupId.text() == 'archetype.it'
 assert releasedParent.version.text() == '0.1-SNAPSHOT'
 assert releasedParent.parent.groupId.text() == 'top.egon'
 assert releasedParent.parent.artifactId.text() == 'stellar-enclosure-archetypes-parent'
-assert releasedParent.parent.version.text() == releasedParent.properties.'stellar-enclosure.version'.text()
 assert releasedParent.parent.version.text() ==~ /[0-9]+(?:\.[0-9]+)+(?:[-.][A-Za-z0-9]+)*/
 assert releasedParent.parent.relativePath.size() == 1 && !releasedParent.parent.relativePath.text()
 ['commons-lang3.version', 'commons.lang3.version', 'shardingsphere.version', 'dubbo.version',
@@ -1348,7 +1351,16 @@ def releasedArchive = new File(generatedProjectDir, 'target').listFiles()?.find 
 }
 assert releasedArchive: 'Expected packaged consumer runtime'
 def releasedLibraries = [] as Set
+def mainClassEntry = 'BOOT-INF/classes/it/pkg/start/StudentManagementApplication.class'
+
 new java.util.jar.JarFile(releasedArchive).withCloseable { archive ->
+    def mainClass = archive.getJarEntry(mainClassEntry)
+    assert mainClass: "Missing compiled Light application"
+    new DataInputStream(archive.getInputStream(mainClass)).withCloseable { input ->
+        assert Integer.toUnsignedLong(input.readInt()) == 0xcafebabeL
+        input.readUnsignedShort()
+        assert input.readUnsignedShort() == 69: "Expected Java 25 bytecode"
+    }
     archive.entries().each { entry ->
         if (entry.name.startsWith('BOOT-INF/lib/')) releasedLibraries << entry.name.substring('BOOT-INF/lib/'.length())
     }
@@ -1356,6 +1368,7 @@ new java.util.jar.JarFile(releasedArchive).withCloseable { archive ->
 assert releasedLibraries.contains('spring-boot-4.1.2.jar')
 assert releasedLibraries.contains('commons-lang3-3.20.0.jar')
 assert releasedLibraries.any { it.startsWith('stellar-enclosure-component-common-core-') }
+assert releasedLibraries.contains('stellar-enclosure-component-transactional-outbox-starter-0.0.2-SNAPSHOT.jar')
 assert releasedLibraries.contains('shardingsphere-jdbc-5.5.3.jar')
 assert releasedLibraries.contains('grpc-core-1.75.0.jar')
 assert releasedLibraries.contains('protobuf-java-4.32.0.jar')
@@ -1432,11 +1445,13 @@ def repositoryManifests = repositoryContractFiles.findAll { it.name == 'reposito
 assert repositoryManifests.size() == 1
 def repositoryManifest = new groovy.json.JsonSlurper().parse(repositoryManifests.first())
 assert repositoryManifest.family == 'light'
-assert repositoryManifest.scripts*.version == ['20260913_001', '20261015_001', '20261027_001']
+assert repositoryManifest.scripts*.version == ['20260913_001', '20261015_001', '20261027_001', '20261201_001', '20261201_002']
 assert repositoryManifest.scripts*.path == [
         'db/egon-mp/V20260913_001__initialize_repository_schema.sql',
         'db/egon-mp/V20261015_001__scope_user_uniqueness_to_tenant.sql',
-        'db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql'
+        'db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql',
+        'db/egon-mp/V20261201_001__scope_teaching_and_authorization_uniqueness.sql',
+        'db/egon-mp/V20261201_002__prepare_transactional_outbox_schema.sql'
 ]
 def migrationDirectory = repositoryManifests.first().parentFile
 repositoryManifest.scripts.each { migration ->
@@ -1558,6 +1573,18 @@ assert readwriteText.contains('mode: SHARDING_READWRITE')
 assert readwriteText.count('role: PRIMARY') == 3
 assert readwriteText.count('role: REPLICA') == 3
 assert readwriteText.contains('manifest-resource:')
+def outboxProfile = assertFile('src/main/resources/application-outbox.yml').getText('UTF-8')
+assert outboxProfile.count('type: TECHNICAL_GROUP') == 3
+def outboxMigration = new File(migrationDirectory, 'V20261201_002__prepare_transactional_outbox_schema.sql').text
+assert outboxMigration.contains("pg_catalog.to_regclass('egon_outbox.egon_cola_outbox_message')")
+assert outboxMigration.contains("OUTBOX_COMPONENT_SCHEMA_REQUIRED")
+
+assert outboxProfile.count('manifest-resource: "classpath:db/egon-outbox-mp/manifest.json"') == 3
+assert outboxProfile.contains('classpath*:/mapper/outbox/**/*.xml')
+def outboxPublisher = assertFile('src/main/java/it/pkg/infrastructure/mq/impl/OutboxMqMessageServiceImpl.java').text
+assert outboxPublisher.contains('transactionalOutbox.enqueue(')
+assert !outboxPublisher.contains('afterCommit') && !outboxPublisher.contains('convertAndSend(')
+
 def routingExample = new File(projectDir, 'src/test/resources/sharding/two-level-readwrite.yml')
 assert routingExample.isFile(): 'Missing two-level routing example'
 def routingText = routingExample.getText('UTF-8')

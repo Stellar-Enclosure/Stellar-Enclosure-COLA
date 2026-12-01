@@ -1,6 +1,6 @@
 package top.egon.cola.archetype.source.light.domain.user.validators;
 
-import jakarta.validation.Validation;
+import lombok.RequiredArgsConstructor;
 import top.egon.cola.archetype.source.light.common.exception.UserDomainException;
 import top.egon.cola.archetype.source.light.domain.user.entities.Permission;
 import top.egon.cola.archetype.source.light.domain.user.entities.Role;
@@ -12,11 +12,14 @@ import top.egon.cola.component.common.core.validation.BaseValidator;
 import top.egon.cola.component.common.core.validation.ValidationUtils;
 
 /** User invariants; the native-constraint facade is inherited from the common base. */
+@RequiredArgsConstructor
 public class UserDomainValidator extends BaseValidator {
+
+    private final ValidationUtils validationUtils;
 
     @Override
     protected ValidationUtils getValidationUtils() {
-        return JakartaValidation.UTILS;
+        return validationUtils;
     }
 
     public static void requireActive(User user) {
@@ -38,9 +41,4 @@ public class UserDomainValidator extends BaseValidator {
         }
     }
 
-    /** The Domain layer stays framework-free, so the Jakarta bootstrap is created on first use only. */
-    private static final class JakartaValidation {
-        private static final ValidationUtils UTILS =
-                new ValidationUtils(Validation.buildDefaultValidatorFactory().getValidator());
-    }
 }

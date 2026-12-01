@@ -115,13 +115,11 @@ import top.egon.cola.archetype.source.light.application.teaching.pojo.query.GetC
 import top.egon.cola.archetype.source.light.application.teaching.pojo.result.CourseResult;
 import top.egon.cola.archetype.source.light.application.user.manage.PermissionManage;
 import top.egon.cola.archetype.source.light.application.user.manage.RoleManage;
+import top.egon.cola.archetype.source.light.application.user.executor.command.CreateUserCmdExe;
+import top.egon.cola.archetype.source.light.application.user.executor.query.GetUserQueryExe;
 import top.egon.cola.archetype.source.light.application.user.manage.UserManage;
 import top.egon.cola.archetype.source.light.application.user.manage.impl.UserManageImpl;
 import top.egon.cola.archetype.source.light.application.user.pojo.convertor.UserApplicationConvertorImpl;
-import top.egon.cola.archetype.source.light.application.user.validators.UserApplicationValidator;
-import top.egon.cola.archetype.source.light.domain.user.service.UserEventService;
-import top.egon.cola.archetype.source.light.domain.user.service.UserIdempotencyService;
-import top.egon.cola.archetype.source.light.domain.user.service.UserQueryService;
 import top.egon.cola.archetype.source.light.facade.proto.CourseServiceGrpc;
 import top.egon.cola.archetype.source.light.facade.proto.GetCourseRpcRequest;
 import top.egon.cola.archetype.source.light.facade.proto.PermissionServiceGrpc;
@@ -569,8 +567,8 @@ public class NativeSecurityContractTest {
     /** Keep the data port outside Spring so its inherited MP Mapper wiring cannot impersonate a configured database. */
     public static UserManage readManage(UserRepository repository) {
         var domain = new UserDomainServiceImpl(repository, mock(UserRoleRepository.class), new UserPOConverterImpl());
-        return new UserManageImpl(domain, mock(UserQueryService.class), mock(UserEventService.class),
-                mock(UserIdempotencyService.class), mock(UserApplicationValidator.class), new UserApplicationConvertorImpl());
+        return new UserManageImpl(mock(CreateUserCmdExe.class),
+                new GetUserQueryExe(domain, new UserApplicationConvertorImpl()));
     }
     public static WebApplicationContextRunner runner(SecurityFixture fixture, UserRepository repository) {
         return new WebApplicationContextRunner().withBean("jacksonObjectMapper", ObjectMapper.class, () -> fixture.mapper).withPropertyValues("spring.http.converters.preferred-json-mapper=jackson2").withConfiguration(AutoConfigurations.of(SecurityAutoConfiguration.class, ServletWebSecurityAutoConfiguration.class, SecurityFilterAutoConfiguration.class,

@@ -33,7 +33,6 @@ public class RequestContextFilter extends OncePerRequestFilter {
 
     @Qualifier("jacksonObjectMapper")
     private final ObjectMapper objectMapper;
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties mybatisProperties;
 
     /** Keeps callers of the former standalone context filter source compatible. */

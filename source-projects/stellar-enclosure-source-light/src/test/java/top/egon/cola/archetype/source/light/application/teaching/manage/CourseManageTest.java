@@ -1,17 +1,19 @@
 package top.egon.cola.archetype.source.light.application.teaching.manage;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionOperations;
+import top.egon.cola.archetype.source.light.application.teaching.executor.command.CreateCourseCmdExe;
+import top.egon.cola.archetype.source.light.application.teaching.executor.query.GetCourseQueryExe;
 import top.egon.cola.archetype.source.light.application.teaching.manage.impl.CourseManageImpl;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.CreateCourseCommand;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.convertor.TeachingApplicationConvertor;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.query.GetCourseQuery;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.result.CourseResult;
-import top.egon.cola.archetype.source.light.application.teaching.validators.TeachingApplicationValidator;
 import top.egon.cola.archetype.source.light.common.exception.TeachingDomainException;
 import top.egon.cola.archetype.source.light.common.exception.TeachingUseCaseException;
 import top.egon.cola.archetype.source.light.domain.teaching.entities.Course;
@@ -40,9 +42,17 @@ class CourseManageTest {
     @Mock TeachingQueryService teachingQueryService;
     @Mock TeachingEventService teachingEventService;
     @Mock CourseIdempotencyService courseIdempotencyService;
-    @Mock TeachingApplicationValidator applicationValidator;
     @Mock TeachingApplicationConvertor convertor;
-    @InjectMocks CourseManageImpl manage;
+    private CourseManageImpl manage;
+
+    @BeforeEach
+    void setUp() {
+        manage = new CourseManageImpl(
+                new CreateCourseCmdExe(courseDomainService, teachingQueryService,
+                        teachingEventService, courseIdempotencyService,
+                        convertor, TransactionOperations.withoutTransaction()),
+                new GetCourseQueryExe(courseDomainService, convertor));
+    }
 
     @Test
     void creates_course_through_domain_service() {
@@ -57,7 +67,6 @@ class CourseManageTest {
         CourseResult result = manage.create(command());
 
         assertEquals("math", result.code());
-        verify(applicationValidator).validate(command());
         ArgumentCaptor<TeachingEvent> published = ArgumentCaptor.forClass(TeachingEvent.class);
         verify(teachingEventService).publish(published.capture());
         assertEquals("course.created", published.getValue().type());
@@ -67,6 +76,8 @@ class CourseManageTest {
     @Test
     void rejects_a_replayed_request_before_touching_the_aggregate() {
         when(courseIdempotencyService.claim("request-1")).thenReturn(false);
+        when(teachingQueryService.findExternalCourse(new CourseCode("math")))
+                .thenReturn(Optional.of(new ExternalCourse(new CourseCode("math"), "Mathematics")));
 
         TeachingUseCaseException error = assertThrows(TeachingUseCaseException.class, () -> manage.create(command()));
 
@@ -76,7 +87,6 @@ class CourseManageTest {
 
     @Test
     void rejects_an_unresolvable_external_course() {
-        when(courseIdempotencyService.claim("request-1")).thenReturn(true);
         when(teachingQueryService.findExternalCourse(new CourseCode("math"))).thenReturn(Optional.empty());
 
         TeachingUseCaseException error = assertThrows(TeachingUseCaseException.class, () -> manage.create(command()));

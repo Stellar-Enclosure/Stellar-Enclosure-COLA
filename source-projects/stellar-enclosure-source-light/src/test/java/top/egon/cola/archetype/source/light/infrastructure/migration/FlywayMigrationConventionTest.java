@@ -25,12 +25,12 @@ class FlywayMigrationConventionTest {
             "^B(\\d{8})_(\\d{3})__[a-z0-9]+(?:_[a-z0-9]+)*\\.sql$");
 
     @Test
-    void managedUserUniquenessPreservesHistoryAndRegistersTheCorrection() throws Exception {
+    void managedUniquenessMigrationsPreserveHistoryAndVerifyChecksums() throws Exception {
         Path directory = Path.of("src/main/resources/db/egon-mp");
         var mapper = org.springframework.http.converter.json.Jackson2ObjectMapperBuilder.json().build();
         var manifest = mapper.readTree(Files.readAllBytes(directory.resolve("repository-manifest.json")));
         assertThat(manifest.path("family").asText()).isEqualTo("light");
-        assertThat(manifest.path("scripts")).hasSize(3);
+        assertThat(manifest.path("scripts")).hasSize(5);
         var original = manifest.path("scripts").get(0);
         assertThat(original.path("version").asText()).isEqualTo("20260913_001");
         assertThat(original.path("sha256").asText()).isEqualTo("0c9f9cef139e3d6e48564e9aa27e652cac6a4991dc5daede615f5d0066ab6e81");
@@ -40,6 +40,19 @@ class FlywayMigrationConventionTest {
         var alignment = manifest.path("scripts").get(2);
         assertThat(alignment.path("version").asText()).isEqualTo("20261027_001");
         assertThat(alignment.path("path").asText()).isEqualTo("db/egon-mp/V20261027_001__align_readwrite_shard_tables.sql");
+        var uniqueness = manifest.path("scripts").get(3);
+        assertThat(uniqueness.path("version").asText()).isEqualTo("20261201_001");
+        assertThat(uniqueness.path("path").asText())
+                .isEqualTo("db/egon-mp/V20261201_001__scope_teaching_and_authorization_uniqueness.sql");
+        var outbox = manifest.path("scripts").get(4);
+        assertThat(outbox.path("version").asText()).isEqualTo("20261201_002");
+        assertThat(outbox.path("path").asText())
+                .isEqualTo("db/egon-mp/V20261201_002__prepare_transactional_outbox_schema.sql");
+        assertThat(Files.readString(Path.of("src/main/resources").resolve(outbox.path("path").asText())))
+                .contains("CREATE SCHEMA IF NOT EXISTS egon_outbox;",
+                        "pg_catalog.to_regclass('egon_outbox.egon_cola_outbox_message')",
+                        "RAISE EXCEPTION 'OUTBOX_COMPONENT_SCHEMA_REQUIRED'")
+                .doesNotContain("CREATE TABLE", "INSERT INTO", "UPDATE", "DELETE FROM");
         for (var entry : manifest.path("scripts")) {
             Path file = Path.of("src/main/resources").resolve(entry.path("path").asText());
             assertThat(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file))))

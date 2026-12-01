@@ -29,7 +29,6 @@ public class ClassCourseScheduleRepository extends EgonColaRepository<ClassCours
     @Qualifier("classCourseScheduleDAO")
     private final ClassCourseScheduleDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     public List<ClassCourseSchedulePO> selectBySchoolClassIdOrderByStartsAt(@NotNull @Positive Long schoolClassId) {

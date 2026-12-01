@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.archetype.source.light.application.user.manage.PermissionManage;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.GrantPermissionCommand;
 import top.egon.cola.archetype.source.light.application.user.pojo.convertor.UserApplicationConvertor;
@@ -44,7 +43,6 @@ public class PermissionManageImpl implements PermissionManage {
     }
 
     @Override
-    @Transactional
     public PermissionResult grantPermission(GrantPermissionCommand command) {
         return grantPermissionCmdExe.execute(command);
     }

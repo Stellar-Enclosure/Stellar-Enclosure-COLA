@@ -17,6 +17,8 @@ import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import top.egon.cola.component.common.core.validation.ValidationUtils;
 import top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties;
+import top.egon.cola.component.common.mybatis.ddl.EgonColaManagedDdlInitializer;
+import top.egon.cola.component.common.mybatis.ddl.EgonColaPostgreDdlRunner;
 import top.egon.cola.component.common.mybatis.routing.EgonColaTwoLevelRouteStrategy;
 import top.egon.cola.component.common.mybatis.routing.EgonColaRoutingProfileBO;
 import top.egon.cola.component.common.mybatis.sharding.EgonColaShardingProperties;
@@ -26,17 +28,27 @@ import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaComplexT
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaShardingStrategyFactory;
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaSingleTableShardingStrategy;
 import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaStandardTenantIdShardingStrategy;
+import top.egon.cola.component.common.mybatis.sharding.strategy.EgonColaTechnicalGroupShardingStrategy;
+import top.egon.cola.component.outbox.persistence.OutboxShardRouting;
 
 import top.egon.cola.component.tianshu.configdata.DdcConfigDataLoader;
 import top.egon.cola.component.tianshu.format.DdcConfigCanonicalJson;
 import top.egon.cola.component.tianshu.model.config.DdcConfigBaselineVO;
 
+import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class ShardingReadwriteConfigurationTest {
 
@@ -129,6 +141,86 @@ class ShardingReadwriteConfigurationTest {
                 }
             }
         }
+    }
+
+    @Test
+    void outbox_profile_has_full_common_ddl_coverage_and_preserves_the_prior_route_fingerprint() {
+        try (var validators = Validation.buildDefaultValidatorFactory();
+                var previousContext = outboxProfiles("test,readwrite");
+                var migratedContext = outboxProfiles("test,readwrite,outbox")) {
+            var validation = new ValidationUtils(validators.getValidator());
+            var routing = new EgonColaShardingTopologyValidator(validation);
+            var strategyFactory = new EgonColaShardingStrategyFactory(validation, Map.of(
+                    "SINGLE", new EgonColaSingleTableShardingStrategy(),
+                    "STANDARD_TENANT_ID", new EgonColaStandardTenantIdShardingStrategy(),
+                    "TECHNICAL_GROUP", new EgonColaTechnicalGroupShardingStrategy()));
+            var resources = new DefaultResourceLoader();
+            var previous = sharding(previousContext);
+            var previousTopology = routing.validate(previous, new EgonColaShardingYamlLoader(strategyFactory,
+                    resources, previousContext.getEnvironment()).load(previous));
+            var migrated = sharding(migratedContext);
+            var migratedTopology = routing.validate(migrated, new EgonColaShardingYamlLoader(strategyFactory,
+                    resources, migratedContext.getEnvironment()).load(migrated));
+
+            OutboxShardRouting.requireQueueProfiles(migratedTopology.profiles());
+            var slots = migratedTopology.profiles().get("egon_cola_outbox_message").tenantSlotMap();
+            assertThat(slots.values()).containsExactlyInAnyOrder("master_data", "shard_0", "shard_1");
+            assertThat(slots).containsEntry(0, "master_data");
+            assertThat(previousTopology.profiles()).doesNotContainKey("egon_cola_outbox_message");
+
+            var ddl = Binder.get(migratedContext.getEnvironment())
+                    .bind(EgonColaMybatisPlusProperties.PREFIX, Bindable.of(EgonColaMybatisPlusProperties.class))
+                    .get().getDdl();
+            assertThat(ddl.getPreviousRouteExclusions()).containsExactly(
+                    List.of("egon_cola_outbox_message", "egon_cola_outbox_queue_member",
+                            "egon_cola_outbox_queue_lease", "ddl_history"));
+            assertThat(migratedContext.getEnvironment().getProperty("mybatis-plus.mapper-locations"))
+                    .contains("/mybatis/mapper/", "/mapper/outbox/");
+            var priorProfiles = new TreeMap<>(migratedTopology.profiles());
+            ddl.getPreviousRouteExclusions().getFirst().forEach(priorProfiles::remove);
+            assertThat(EgonColaShardingTopologyValidator.fingerprint(priorProfiles, migratedTopology.schemas()))
+                    .isEqualTo(previousTopology.fingerprint());
+
+            var runner = mock(EgonColaPostgreDdlRunner.class);
+            var stopBeforePhysicalDdl = new IllegalStateException("fixture stops before physical DDL");
+            when(runner.run(anyList())).thenAnswer(invocation -> {
+                var targets = invocation.<List<top.egon.cola.component.common.mybatis.ddl.EgonColaDdlTargetBO>>getArgument(0);
+                assertThat(targets).hasSize(6);
+                assertThat(targets).allSatisfy(target -> {
+                    assertThat(target.routeFingerprint()).isEqualTo(migratedTopology.fingerprint());
+                    assertThat(target.compatibleRouteFingerprints()).contains(previousTopology.fingerprint());
+                    assertThat(target.manifest().family()).isEqualTo(
+                            target.schema().equals("egon_outbox") ? "component-outbox" : "light");
+                });
+                assertThat(targets).extracting(target -> target.alias() + "/" + target.schema())
+                        .containsExactlyInAnyOrder("master_data/egon_outbox", "master_data/public",
+                                "shard_0/egon_outbox", "shard_0/public", "shard_1/egon_outbox", "shard_1/public");
+                throw stopBeforePhysicalDdl;
+            });
+            var physical = new HashMap<String, DataSource>();
+            migrated.getDataSources().forEach(source -> physical.put(source.name(), mock(DataSource.class)));
+            assertThatThrownBy(() -> new EgonColaManagedDdlInitializer(ddl, runner, resources)
+                    .initialize(migrated, physical, migratedTopology)).isSameAs(stopBeforePhysicalDdl);
+        }
+    }
+
+    private static EgonColaShardingProperties sharding(AnnotationConfigApplicationContext context) {
+        return Binder.get(context.getEnvironment()).bind(EgonColaShardingProperties.PREFIX,
+                Bindable.of(EgonColaShardingProperties.class)).get();
+    }
+
+    private static AnnotationConfigApplicationContext outboxProfiles(String profiles) {
+        var context = new AnnotationConfigApplicationContext();
+        TestPropertyValues.of("spring.profiles.active=" + profiles, "EGON_MP_AUTO_MIGRATE=true",
+                "LIGHT_SHARDING_USERNAME=test", "LIGHT_SHARDING_PASSWORD=test",
+                "LIGHT_SHARDING_MASTER_DATA_URL=jdbc:postgresql://localhost/master",
+                "LIGHT_SHARDING_MASTER_DATA_REPLICA_URL=jdbc:postgresql://localhost/master_replica",
+                "LIGHT_SHARDING_SHARD_0_URL=jdbc:postgresql://localhost/shard_0",
+                "LIGHT_SHARDING_SHARD_0_REPLICA_URL=jdbc:postgresql://localhost/shard_0_replica",
+                "LIGHT_SHARDING_SHARD_1_URL=jdbc:postgresql://localhost/shard_1",
+                "LIGHT_SHARDING_SHARD_1_REPLICA_URL=jdbc:postgresql://localhost/shard_1").applyTo(context);
+        new ConfigDataApplicationContextInitializer().initialize(context);
+        return context;
     }
 
     private static Path writeBaseline(Path temporary) throws Exception {

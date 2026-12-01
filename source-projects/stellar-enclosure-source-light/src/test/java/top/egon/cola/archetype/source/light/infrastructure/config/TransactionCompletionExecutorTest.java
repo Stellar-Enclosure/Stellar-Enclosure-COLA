@@ -16,20 +16,6 @@ class TransactionCompletionExecutorTest {
                     "jdbc:h2:mem:transaction-completion;DB_CLOSE_DELAY=-1", "sa", "")));
 
     @Test
-    void runs_after_commit_action_once_only_on_commit() {
-        AtomicInteger calls = new AtomicInteger();
-
-        transactionTemplate.executeWithoutResult(status -> executor.executeAfterCommit(calls::incrementAndGet));
-        assertEquals(1, calls.get());
-
-        transactionTemplate.executeWithoutResult(status -> {
-            executor.executeAfterCommit(calls::incrementAndGet);
-            status.setRollbackOnly();
-        });
-        assertEquals(1, calls.get());
-    }
-
-    @Test
     void runs_after_rollback_action_once_only_on_rollback() {
         AtomicInteger calls = new AtomicInteger();
 

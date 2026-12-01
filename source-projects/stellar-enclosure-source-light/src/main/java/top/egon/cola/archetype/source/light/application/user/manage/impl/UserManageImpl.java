@@ -6,17 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.archetype.source.light.application.user.manage.UserManage;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.CreateUserCommand;
-import top.egon.cola.archetype.source.light.application.user.pojo.convertor.UserApplicationConvertor;
 import top.egon.cola.archetype.source.light.application.user.pojo.query.GetUserQuery;
 import top.egon.cola.archetype.source.light.application.user.pojo.result.UserResult;
-import top.egon.cola.archetype.source.light.application.user.validators.UserApplicationValidator;
-import top.egon.cola.archetype.source.light.domain.user.service.UserDomainService;
-import top.egon.cola.archetype.source.light.domain.user.service.UserEventService;
-import top.egon.cola.archetype.source.light.domain.user.service.UserIdempotencyService;
-import top.egon.cola.archetype.source.light.domain.user.service.UserQueryService;
 import top.egon.cola.archetype.source.light.application.user.executor.command.CreateUserCmdExe;
 import top.egon.cola.archetype.source.light.application.user.executor.query.GetUserQueryExe;
 
@@ -31,18 +24,7 @@ public class UserManageImpl implements UserManage {
     @Qualifier("getUserQueryExe")
     private final GetUserQueryExe getUserQueryExe;
 
-    public UserManageImpl(UserDomainService userDomainService,
-            UserQueryService userQueryService,
-            UserEventService userEventService,
-            UserIdempotencyService userIdempotencyService,
-            UserApplicationValidator applicationValidator,
-            UserApplicationConvertor convertor) {
-        this(new CreateUserCmdExe(userDomainService, userQueryService, userEventService, userIdempotencyService, applicationValidator, convertor),
-                new GetUserQueryExe(userDomainService, convertor));
-    }
-
     @Override
-    @Transactional
     public UserResult create(CreateUserCommand command) {
         return createUserCmdExe.execute(command);
     }

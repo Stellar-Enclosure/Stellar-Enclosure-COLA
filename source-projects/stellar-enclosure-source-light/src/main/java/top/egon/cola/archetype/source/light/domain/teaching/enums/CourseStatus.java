@@ -10,11 +10,11 @@ public enum CourseStatus implements EgonEnum {
 
     private final int code;
 
-    private final String message;
+    private final String externalCode;
 
-    CourseStatus(int code, String message) {
+    CourseStatus(int code, String externalCode) {
         this.code = code;
-        this.message = message;
+        this.externalCode = externalCode;
     }
 
     @Override
@@ -24,6 +24,19 @@ public enum CourseStatus implements EgonEnum {
 
     @Override
     public String getMessage() {
-        return message;
+        return externalCode;
+    }
+
+    public String externalCode() {
+        return externalCode;
+    }
+
+    public static CourseStatus fromExternalCode(String code) {
+        for (CourseStatus status : values()) {
+            if (status.externalCode.equals(code)) {
+                return status;
+            }
+        }
+        throw new IllegalArgumentException("Unknown CourseStatus code: " + code);
     }
 }

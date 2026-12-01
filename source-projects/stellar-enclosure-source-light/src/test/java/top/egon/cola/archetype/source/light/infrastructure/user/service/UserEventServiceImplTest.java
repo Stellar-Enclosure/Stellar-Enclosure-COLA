@@ -36,7 +36,7 @@ class UserEventServiceImplTest {
 
     @Test
     void rejects_an_unregistered_event_type_before_touching_the_broker() {
-        UserEvent unknown = new UserEvent("user.unknown", 1L, java.time.Instant.now());
+        UserEvent unknown = new UserEvent("user.unknown", 1L, java.time.Instant.now(), java.util.UUID.randomUUID(), "v1");
 
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> service.publish(unknown));
 

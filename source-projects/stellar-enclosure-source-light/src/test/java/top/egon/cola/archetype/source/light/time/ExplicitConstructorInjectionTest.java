@@ -32,11 +32,15 @@ class ExplicitConstructorInjectionTest {
                     && !sourceProjectRoot.relativize(file).toString().replace('\\', '/').startsWith("target/")
                     && !sourceProjectRoot.relativize(file).toString().replace('\\', '/').contains("/target/")).toList()) {
                 String source = Files.readString(path);
-                boolean lombokConstructor = source.contains("@RequiredArgsConstructor");
-                boolean manualDependencyConstructor = Pattern.compile("@(Component|Service|Repository|RestController|Configuration)(?:\\W|$)")
-                        .matcher(source).find()
-                        && Pattern.compile("public\\s+" + path.getFileName().toString().replace(".java", "") + "\\s*\\(\\s*[^)]")
+                boolean springComponent = Pattern.compile("@(Component|Service|Repository|RestController|Configuration)(?:\\W|$)")
                         .matcher(source).find();
+                if (!springComponent) {
+                    continue;
+                }
+                boolean lombokConstructor = source.contains("@RequiredArgsConstructor");
+                boolean manualDependencyConstructor =
+                        Pattern.compile("public\\s+" + path.getFileName().toString().replace(".java", "") + "\\s*\\(\\s*[^)]")
+                                .matcher(source).find();
                 if (!lombokConstructor && !manualDependencyConstructor) {
                     continue;
                 }

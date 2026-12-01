@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.archetype.source.light.application.user.manage.RoleManage;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.AssignRoleCommand;
 import top.egon.cola.archetype.source.light.application.user.pojo.convertor.UserApplicationConvertor;
@@ -36,7 +35,6 @@ public class RoleManageImpl implements RoleManage {
     }
 
     @Override
-    @Transactional
     public UserResult assignRole(AssignRoleCommand command) {
         return assignRoleCmdExe.execute(command);
     }

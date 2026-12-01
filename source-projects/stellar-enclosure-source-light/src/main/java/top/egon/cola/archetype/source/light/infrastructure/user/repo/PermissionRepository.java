@@ -29,7 +29,6 @@ public class PermissionRepository extends EgonColaRepository<PermissionDAO, Perm
     @Qualifier("permissionDAO")
     private final PermissionDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     public List<PermissionPO> selectByCode(@NotBlank String code) {

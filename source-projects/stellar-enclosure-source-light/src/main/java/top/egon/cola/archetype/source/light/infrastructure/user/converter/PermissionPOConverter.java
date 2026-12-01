@@ -6,7 +6,6 @@ import top.egon.cola.archetype.source.light.domain.user.vos.PermissionCode;
 import top.egon.cola.archetype.source.light.infrastructure.user.po.PermissionPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.ObjectFactory;
@@ -19,7 +18,6 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 public interface PermissionPOConverter extends BaseConverter<Permission, PermissionPO> {
 
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
@@ -30,7 +28,7 @@ public interface PermissionPOConverter extends BaseConverter<Permission, Permiss
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "code", expression = "java(source.code().value())")
     @Mapping(target = "name", expression = "java(source.name())")
-    @Mapping(target = "status", expression = "java(source.status().name())")
+    @Mapping(target = "status", expression = "java(source.status().externalCode())")
     PermissionPO toTarget(Permission source);
 
     @Override
@@ -41,7 +39,7 @@ public interface PermissionPOConverter extends BaseConverter<Permission, Permiss
     @Named("restoreDomain")
     default Permission restoreDomain(PermissionPO target) {
         return new Permission(new PermissionCode(target.getCode()), target.getName(),
-                PermissionStatus.valueOf(target.getStatus()));
+                PermissionStatus.fromExternalCode(target.getStatus()));
     }
 
     @BeanMapping(ignoreByDefault = true)

@@ -1,4 +1,4 @@
-package architecture;
+package top.egon.cola.archetype.source.light.architecture;
 
 import org.junit.jupiter.api.Test;
 

@@ -30,7 +30,7 @@ public class UserRequestValidator extends BaseValidator {
 
     public CreateUserDTO validate(CreateUserDTO request) {
         validateBean(request, NativeRpcValidationGroup.class);
-        if (request.email() == null || !EMAIL.matcher(request.email()).matches()) {
+        if (!EMAIL.matcher(request.email()).matches()) {
             throw new IllegalArgumentException("email must be valid");
         }
         return request;

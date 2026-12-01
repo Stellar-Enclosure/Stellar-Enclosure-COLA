@@ -9,12 +9,12 @@
 每次选择 `dev`、`test`、`prod` 中一个环境 profile，未指定时使用 `dev` 默认值。
 这些 profile 控制应用启动，Surefire 仍使用原有 `test` 配置。堆内存参数是示例值，部署时按资源调整。
 
-在项目根目录执行，多模块项目先安装兄弟模块依赖：
+在项目根目录执行。开发示例显式关闭 RabbitMQ，生产打包示例使用读写分离与 Outbox。生产启动前准备所需 PostgreSQL 连接和 schema，见 [RabbitMQ 与事务 Outbox](#rabbitmq-与事务-outbox)。
 
 ```bash
 mvn install
-mvn -Pdev spring-boot:run
-mvn -Pprod -Drun.jvm-args="-Xms1g -Xmx2g" \
+RABBITMQ_ENABLED=false mvn -Pdev spring-boot:run
+mvn -Pprod -Drun.profile=prod,readwrite,outbox -Drun.jvm-args="-Xms1g -Xmx2g" \
   -Drun.server-port=8080 \
   -Drun.config-location=file:/etc/myapp/override.yml package
 ```
@@ -53,10 +53,10 @@ java @launch.args -Xmx3g -jar app.jar --server.port=9080
 ./mvnw -B -ntp -DskipTests package
 ```
 
-配置好 `dev` 集成后在本地运行：
+使用已有开发数据库在本地运行，关闭 RabbitMQ。数据库已经迁移到 Outbox 拓扑时，使用 `dev,readwrite,outbox`。
 
 ```bash
-./mvnw spring-boot:run
+RABBITMQ_ENABLED=false ./mvnw spring-boot:run
 ```
 
 ## CQERS 架构
@@ -173,11 +173,19 @@ Maven 测试会自动选择 `test`，`dev`、`release/*` 和 `hotfix/*` 分支�
 
 算法固定为 mix64-v1，T/B 是不超过 1024 的二次幂，乘积不超过 4096。库间均衡还依赖均衡 slot map 和租户负载；没有自动重分布。Query 缺次级键/范围查询受 fanout 上限约束，Command 必须有精确键。修改分布配置需配套新建表/迁移设计，不能直接套用测试模板到已有业务库。
 
-数据源与拓扑由 Common MyBatis-Plus 组件统一管理，并提供受管 `EgonColaPostgreDdlRunner` bean。显式传入目标后，它按 `repository-manifest.json` 对物理 PRIMARY 执行 `db/egon-mp/V20260913_001__initialize_repository_schema.sql`：空库首次初始化，受管库验证 checksum/前缀/路由指纹，非空未受管库报 REBUILD_REQUIRED。启动迁移默认关闭；在 `readwrite` profile 中设置 `EGON_MP_AUTO_MIGRATE=true` 后，组件按 manifest 的所有版本迁移三个物理主库、验证路由表并等待副本回放 WAL。新增对齐版本只将空的旧 `_0/_1` 分片表改名为 `_t0/_t1`；若表有数据则失败。已有受管库若路由指纹不同，必须另行规划迁移，不会自动接管。`db/migration/sharding/**` 下的 `B*`/`V*` 旧脚本原样保留作档案，不再作为本脚手架运行入口。
+数据源与拓扑由 Common MyBatis-Plus 组件统一管理，并提供受管 `EgonColaPostgreDdlRunner` bean。显式传入目标后，它按 `repository-manifest.json` 对物理 PRIMARY 执行 `db/egon-mp/V20260913_001__initialize_repository_schema.sql`：空库首次初始化，受管库验证 checksum/前缀/路由指纹，非空未受管库报 REBUILD_REQUIRED。启动迁移默认关闭。应用含 `V20261201_002` 的完整 manifest 时，先准备 Outbox schema，再启用 `<env>,readwrite,outbox` 并设置 `EGON_MP_AUTO_MIGRATE=true`。启动会验证路由表并等待副本回放 WAL。新增对齐版本只将空的旧 `_0/_1` 分片表改名为 `_t0/_t1`；若表有数据则失败。已有受管库若路由指纹不同，必须另行规划迁移，不会自动接管。`db/migration/sharding/**` 下的 `B*`/`V*` 旧脚本原样保留作档案，不再作为本脚手架运行入口。
 
 读写分离使用 PostgreSQL 自身复制；启用 `readwrite` 后，普通业务查询（包括事务内查询）走 ROUND_ROBIN 副本，写入走对应主库。业务锁定读及强制主库 Hint 会被拒绝。副本延迟可能导致写后查询暂时读到旧数据；跨物理组写入会拒绝并标记回滚。不自动创建副本或故障选主。
 
-按环境 profile、`readwrite` 的顺序启用，例如 `SPRING_PROFILES_ACTIVE=prod,readwrite`。除现有三个主库 URL 外，还必须提供 `LIGHT_SHARDING_MASTER_DATA_REPLICA_URL`、`LIGHT_SHARDING_SHARD_0_REPLICA_URL` 和 `LIGHT_SHARDING_SHARD_1_REPLICA_URL`；`LIGHT_SHARDING_REPLICA_USERNAME`、`LIGHT_SHARDING_REPLICA_PASSWORD` 可单独配置副本账号。每个地址必须是对应分组的真实副本，单独切换模式变量不会补齐数据源。既有库切换拓扑前应规划并核验路由指纹及数据迁移。
+`readwrite` 拓扑需要三个主库 URL `LIGHT_SHARDING_MASTER_DATA_URL`、`LIGHT_SHARDING_SHARD_0_URL`、`LIGHT_SHARDING_SHARD_1_URL`，以及对应的副本 URL `LIGHT_SHARDING_MASTER_DATA_REPLICA_URL`、`LIGHT_SHARDING_SHARD_0_REPLICA_URL`、`LIGHT_SHARDING_SHARD_1_REPLICA_URL`。`LIGHT_SHARDING_REPLICA_USERNAME` 和 `LIGHT_SHARDING_REPLICA_PASSWORD` 可单独配置副本账号。每个副本必须对应各自主库分组。既有库切换拓扑前应规划并核验路由指纹及数据迁移。
+
+### RabbitMQ 与事务 Outbox
+
+`dev` 和 `prod` 默认启用 RabbitMQ。`RABBITMQ_ENABLED=true` 时按顺序启用环境、`readwrite,outbox` profile，并提供上列所有主库和副本连接。生产直接启动时使用 `SPRING_PROFILES_ACTIVE=prod,readwrite,outbox`。若通过 `launch.args` 启动，打包时向 Maven 传入 `-Pprod -Drun.profile=prod,readwrite,outbox`。中央 archetypes 父 POM 定义 `stellar-enclosure.outbox.version`，Light POM 在自己的 `dependencyManagement` 中显式引用该属性，选用支持多组路由和队列协调的 Starter。写用例在业务数据所在的物理写组及同一个 Spring 事务内同步入队。组件对已提交的记录使用原 Exchange 和 RoutingKey 投递，开启 correlated publisher confirms、mandatory 和 returns。消息至少投递一次，消费方仍需保持幂等。
+
+启动前在三个物理 PostgreSQL 主库上预建空的 `egon_outbox` schema，授予迁移账号所需权限。迁移启动使用 `<env>,readwrite,outbox` 并设置 `EGON_MP_AUTO_MIGRATE=true`。Common runner 在每个主库先对 `egon_outbox` 应用组件 manifest，再对 `public` 应用项目 manifest。`V20261201_002` 登记新的路由指纹，组件消息表缺失时中止迁移。表和受管历史就绪后，常规启动可关闭自动迁移。
+
+RabbitMQ 关闭时，本地适配器跳过出站事件并停用 Outbox 组件。已完成迁移的部署关闭 Broker 时继续保留 `readwrite,outbox` 拓扑。H2 夹具验证事务提交和回滚。真实 PostgreSQL 路由、副本回放和 RabbitMQ 投递需在部署环境验收。
 
 受管进程从 Redis Cluster 获取 Common Snowflake 租约，使用 `EGON_ID_REDIS_ENV` 和 `EGON_ID_REDIS_APP` 标识池。各 profile 保持同一 MP 配置键；dev 才开启诊断，原始 recorder logger 为 OFF。动态表名默认关闭，只接受明确映射；MybatisBatch 在调用方事务中执行。
 
@@ -194,7 +202,7 @@ Repository 通过 `@CacheConfig`、`@Cacheable`、`@CacheEvict` 等注解声明�
 
 ## Java 与 CQE 编码规范
 
-普通实体使用 class，仅不可变值对象可用 record。普通构造目标使用 @Builder，包含父类字段的构建使用兼容继承链的 @SuperBuilder。持久化枚举使用 @EnumValue，前端 JSON 使用 @JsonValue。必须复用 Components 和 Common MP Repository。校验基于原生/自定义约束、@Valid、@Validated 与分组，ValidationUtils 仅作通用手工触发。软删除业务唯一键必须组合业务列与 deleted_at，并验证有效行 NULL 语义。Event 经 Egon 事务 Outbox 或实际 MQ 投递，明确事务、失败和消费幂等。现有代码及旧 SQL 应按新规范逐项复核；本文档更新不代表已经迁移。
+普通实体使用 class，仅不可变值对象可用 record。普通构造目标使用 @Builder，包含父类字段的构建使用兼容继承链的 @SuperBuilder。持久化枚举使用 @EnumValue，前端 JSON 使用 @JsonValue。必须复用 Components 和 Common MP Repository。校验基于原生/自定义约束、@Valid、@Validated 与分组，ValidationUtils 仅作通用手工触发。软删除业务唯一键必须组合业务列与 deleted_at，并验证有效行 NULL 语义。RabbitMQ 模式下的出站业务事件经 Egon 事务 Outbox 投递，明确事务、失败和消费幂等。已应用 SQL 不变更，后续变更在受管清单追加版本。
 
 ## UTC 时间契约
 

@@ -2,14 +2,12 @@ package top.egon.cola.archetype.source.light.application.teaching.pojo.command;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 
 public record ScheduleCourseCommand(
-        @NotNull @Positive Long schoolClassId,
-        @NotNull @Positive Long courseId,
-        @NotNull Instant startsAt,
-        @NotNull Instant endsAt,
+        Long schoolClassId,
+        Long courseId,
+        Instant startsAt,
+        Instant endsAt,
         String operatorId,
         String idempotencyKey) {
     public ScheduleCourseCommand {

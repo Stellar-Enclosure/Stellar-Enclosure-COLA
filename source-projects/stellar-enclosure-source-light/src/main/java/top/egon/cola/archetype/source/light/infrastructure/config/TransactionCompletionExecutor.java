@@ -10,21 +10,6 @@ import java.util.Objects;
 @Component("transactionCompletionExecutor")
 @Slf4j
 public final class TransactionCompletionExecutor {
-    public void executeAfterCommit(Runnable action) {
-        Objects.requireNonNull(action, "action");
-        if (!TransactionSynchronizationManager.isActualTransactionActive()
-                || !TransactionSynchronizationManager.isSynchronizationActive()) {
-            action.run();
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                action.run();
-            }
-        });
-    }
-
     public void executeAfterRollback(Runnable action) {
         Objects.requireNonNull(action, "action");
         if (!TransactionSynchronizationManager.isActualTransactionActive()

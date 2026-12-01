@@ -16,6 +16,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import top.egon.cola.archetype.source.light.infrastructure.mq.MqRouteEnum;
+import top.egon.cola.component.outbox.autoconfigure.TransactionalOutboxProperties;
+import top.egon.cola.component.outbox.delivery.rabbitmq.RabbitDeliveryTarget;
+import top.egon.cola.component.outbox.delivery.rabbitmq.RabbitDestinationResolver;
+
+import java.util.Map;
 
 @EnableRabbit
 @Configuration(proxyBeanMethods = false)
@@ -65,6 +70,15 @@ public class RabbitMqConfig {
     @Bean
     MessageConverter jacksonMessageConverter(ObjectMapper objectMapper) {
         return new Jackson2JsonMessageConverter(objectMapper);
+    }
+
+    @Bean
+    RabbitDestinationResolver rabbitDestinationResolver(TransactionalOutboxProperties properties) {
+        return destination -> {
+            MqRouteEnum route = MqRouteEnum.resolveProducer(destination);
+            return new RabbitDeliveryTarget(exchangeName, route.getRoutingKey(), true,
+                    properties.getRabbitmq().getConfirmTimeout(), Map.of());
+        };
     }
 
     private Queue consumerQueue(MqRouteEnum route) {

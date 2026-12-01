@@ -1,6 +1,6 @@
 package top.egon.cola.archetype.source.light.domain.teaching.validators;
 
-import jakarta.validation.Validation;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import top.egon.cola.archetype.source.light.common.exception.TeachingDomainException;
 import top.egon.cola.archetype.source.light.domain.teaching.entities.Course;
@@ -15,11 +15,14 @@ import java.util.Collection;
 
 /** Teaching invariants; the native-constraint facade is inherited from the common base. */
 @Slf4j
+@RequiredArgsConstructor
 public class TeachingDomainValidator extends BaseValidator {
+
+    private final ValidationUtils validationUtils;
 
     @Override
     protected ValidationUtils getValidationUtils() {
-        return JakartaValidation.UTILS;
+        return validationUtils;
     }
 
     public static void requireSchedulable(SchoolClass schoolClass, Course course, CourseScheduleBO schedule) {
@@ -40,9 +43,4 @@ public class TeachingDomainValidator extends BaseValidator {
         }
     }
 
-    /** The Domain layer stays framework-free, so the Jakarta bootstrap is created on first use only. */
-    private static final class JakartaValidation {
-        private static final ValidationUtils UTILS =
-                new ValidationUtils(Validation.buildDefaultValidatorFactory().getValidator());
-    }
 }

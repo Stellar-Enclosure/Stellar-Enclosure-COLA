@@ -26,7 +26,6 @@ public class TeachingRequestValidator extends BaseValidator {
     }
 
     public void validateSchedule(ScheduleCourseDTO request) {
-        validateBean(request);
         if (request.startsAt() == null || request.endsAt() == null
                 || !request.startsAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS)
                         .isBefore(request.endsAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS))) {

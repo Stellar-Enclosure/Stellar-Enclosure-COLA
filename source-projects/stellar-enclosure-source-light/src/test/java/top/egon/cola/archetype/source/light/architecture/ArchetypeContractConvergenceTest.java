@@ -1,4 +1,4 @@
-package architecture;
+package top.egon.cola.archetype.source.light.architecture;
 
 import org.junit.jupiter.api.Test;
 
@@ -213,11 +213,16 @@ class ArchetypeContractConvergenceTest {
         }
         String topology = read(modulePath("infrastructure/config/RabbitMqConfig.java"));
         assertTrue(topology.contains("MqRouteEnum"), "topology must reuse the same route constants");
-        String publish = read(modulePath("infrastructure/mq/impl/RabbitMqMessageServiceImpl.java"));
-        assertTrue(publish.contains("convertAndSend("));
-        assertTrue(publish.contains("executeAfterCommit("));
-        assertTrue(publish.contains("getPayloadType()"), "payload type must be verified before publish");
+        String publish = read(modulePath("infrastructure/mq/impl/OutboxMqMessageServiceImpl.java"));
+        assertTrue(publish.contains("transactionalOutbox.enqueue("));
+        assertTrue(publish.contains("requireOutboundPayload("), "verify the payload at the outbound boundary");
         assertTrue(publish.contains("getSchemaVersion()"));
+        assertTrue(topology.contains("RabbitDestinationResolver"));
+        assertFalse(all.contains("convertAndSend("), "only the component delivery handler publishes to RabbitMQ");
+        assertFalse(all.contains("executeAfterCommit("), "business event intent is persisted before commit");
+        for (String layer : List.of("domain", "application", "facade")) {
+            assertFalse(join(sources(modulePath(layer))).contains("component.outbox."));
+        }
     }
 
     @Test

@@ -22,6 +22,6 @@ public class TeachingEventServiceImpl implements TeachingEventService {
 
     @Override
     public void publish(TeachingEvent event) {
-        mqMessageService.publish(MqRouteEnum.resolveProducer(event.type()), event);
+        mqMessageService.publish(MqRouteEnum.resolveProducer(event.type()), event, event.eventId().toString());
     }
 }

@@ -20,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
 import java.util.Optional;
@@ -51,7 +50,6 @@ public class SchoolClassDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public SchoolClass save(SchoolClass schoolClass) {
         SchoolClassPO po = schoolClassConverter.toTarget(schoolClass);
         SchoolClassPO current = po.getId() == null ? null : schoolClassRepository.getById(po.getId());
@@ -82,7 +80,6 @@ public class SchoolClassDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public void saveAggregate(SchoolClassAggregate aggregate) {
         save(aggregate.schoolClass());
         aggregate.schedules().forEach(schedule -> {

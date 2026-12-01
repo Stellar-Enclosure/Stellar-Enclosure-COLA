@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.AssignRoleCommand;
-import top.egon.cola.archetype.source.light.application.user.pojo.command.CreateUserCommand;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.GrantPermissionCommand;
 import top.egon.cola.archetype.source.light.common.exception.UserUseCaseException;
 import top.egon.cola.component.common.core.validation.BaseValidator;
@@ -28,18 +27,11 @@ public class UserApplicationValidator extends BaseValidator {
         return validationUtils;
     }
 
-    public void validate(CreateUserCommand command) {
-        validateBean(command);
-        validateContext(command.operatorId(), command.idempotencyKey());
-    }
-
     public void validate(AssignRoleCommand command) {
-        validateBean(command);
         validateContext(command.operatorId(), command.idempotencyKey());
     }
 
     public void validate(GrantPermissionCommand command) {
-        validateBean(command);
         validateContext(command.operatorId(), command.idempotencyKey());
     }
 

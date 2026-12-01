@@ -16,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
 import java.util.Optional;
@@ -43,7 +42,6 @@ public class UserDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public User save(User user) {
         UserPO po = converter.toTarget(user);
         UserPO current = po.getId() == null ? null : userRepository.getById(po.getId());
@@ -61,7 +59,6 @@ public class UserDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public void saveRoles(UserAggregate aggregate) {
         aggregate.roles().forEach(roleCode -> {
             if (!userRoleRepository.save(UserRolePO.builder()

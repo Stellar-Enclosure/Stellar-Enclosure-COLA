@@ -7,12 +7,11 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.stereotype.Component;
 
 @Aspect
-@Component
+@Component("infrastructureLogAspect")
 @Slf4j
 public class InfrastructureLogAspect {
 
-    // ``within`` keeps the broker branch on the publisher type itself: the in-memory fallback in the
-    // local wiring inherits MqMessageService.publish and would otherwise be advised as an mq type.
+    // Apply MQ logging only to the Outbox implementation in infrastructure.mq.impl.
     @Around("execution(* top.egon.cola.archetype.source.light.infrastructure..client.impl..*.*(..))"
             + " || (execution(* *(..)) && within(top.egon.cola.archetype.source.light.infrastructure.mq.impl..*))")
     public Object logFailure(ProceedingJoinPoint joinPoint) throws Throwable {

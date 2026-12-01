@@ -5,10 +5,11 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
+import lombok.EqualsAndHashCode;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
+import lombok.experimental.SuperBuilder;
 import top.egon.cola.component.common.mybatis.model.EgonModel;
 import top.egon.cola.component.common.mybatis.model.EgonColaModelValidationGroups;
 
@@ -16,7 +17,8 @@ import top.egon.cola.component.common.mybatis.model.EgonColaModelValidationGroup
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
+@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @TableName("permissions")
 public class PermissionPO extends EgonModel<PermissionPO> {

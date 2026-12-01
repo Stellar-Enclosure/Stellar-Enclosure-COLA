@@ -62,7 +62,6 @@ public class SchoolClassController {
 
     @Qualifier("rbac3FieldWriteAuthorizationComponent")
     private final Rbac3FieldWriteAuthorizationComponent fieldWrite;
-    @Qualifier("egon.cola.platform.tianquan.jianshen-top.egon.cola.platform.tianquan.jianshen.starter.autoconfigure.Rbac3StarterProperties")
     private final Rbac3StarterProperties authorizationProperties;
 
     @PostMapping

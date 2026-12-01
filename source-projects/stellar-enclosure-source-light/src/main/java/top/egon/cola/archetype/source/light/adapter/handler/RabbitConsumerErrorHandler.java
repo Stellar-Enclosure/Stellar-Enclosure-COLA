@@ -1,5 +1,6 @@
 package top.egon.cola.archetype.source.light.adapter.handler;
 
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import top.egon.cola.archetype.source.light.common.exception.TeachingUseCaseException;
 import top.egon.cola.archetype.source.light.common.exception.UserUseCaseException;
@@ -20,7 +21,8 @@ public class RabbitConsumerErrorHandler implements RabbitListenerErrorHandler {
             org.springframework.messaging.Message<?> message,
             ListenerExecutionFailedException exception) throws Exception {
         Throwable cause = exception.getCause();
-        if (cause instanceof IllegalArgumentException
+        if (cause instanceof ConstraintViolationException
+                || cause instanceof IllegalArgumentException
                 || cause instanceof UserUseCaseException
                 || cause instanceof TeachingUseCaseException) {
             throw new AmqpRejectAndDontRequeueException("non-retryable consumer failure", cause);

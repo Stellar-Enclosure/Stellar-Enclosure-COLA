@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import top.egon.cola.archetype.source.light.domain.teaching.service.CourseIdempotencyService;
 import top.egon.cola.archetype.source.light.domain.user.service.UserIdempotencyService;
 import top.egon.cola.archetype.source.light.infrastructure.mq.MqMessageService;
-import top.egon.cola.archetype.source.light.infrastructure.mq.MqRouteEnum;
 import top.egon.cola.archetype.source.light.infrastructure.teaching.client.TeachingQueryClient;
 import top.egon.cola.archetype.source.light.infrastructure.teaching.client.impl.LocalTeachingQueryClientImpl;
 import top.egon.cola.archetype.source.light.infrastructure.user.client.UserQueryClient;
@@ -19,10 +18,8 @@ import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
-/**
- * Fallback wiring for a profile without the matching integration: the application still boots and
- * keeps the same claim/release and after-commit semantics, only the external system is absent.
- */
+/** Local wiring for disabled integrations. Claims still release on rollback. */
+@Slf4j
 @Configuration(proxyBeanMethods = false)
 public class LocalAdapterConfiguration {
     @Bean("teachingQueryClient")
@@ -42,9 +39,11 @@ public class LocalAdapterConfiguration {
     @Bean("mqMessageService")
     @ConditionalOnProperty(
             name = "app.integrations.rabbitmq.enabled", havingValue = "false", matchIfMissing = true)
-    MqMessageService mqMessageService(
-            @Qualifier("transactionCompletionExecutor") TransactionCompletionExecutor executor) {
-        return new InMemoryMqMessageService(executor);
+    MqMessageService mqMessageService() {
+        return (route, payload, eventId) -> {
+            route.requireOutboundPayload(payload);
+            log.debug("RabbitMQ disabled, skipping local event on route {}", route);
+        };
     }
 
     @Bean("courseIdempotencyService")
@@ -61,25 +60,6 @@ public class LocalAdapterConfiguration {
     UserIdempotencyService userIdempotencyService(
             @Qualifier("transactionCompletionExecutor") TransactionCompletionExecutor executor) {
         return new InMemoryIdempotencyService(Duration.ofMinutes(5), executor);
-    }
-
-    /** Records instead of publishing so a profile without a broker keeps the after-commit ordering. */
-    @Slf4j
-    static final class InMemoryMqMessageService implements MqMessageService {
-        private final TransactionCompletionExecutor transactionCompletionExecutor;
-
-        InMemoryMqMessageService(TransactionCompletionExecutor transactionCompletionExecutor) {
-            this.transactionCompletionExecutor = transactionCompletionExecutor;
-        }
-
-        @Override
-        public void publish(MqRouteEnum route, Object payload) {
-            if (!MqRouteEnum.SCHEMA_VERSION.equals(route.getSchemaVersion()) || !route.accepts(payload)) {
-                throw new IllegalStateException("MQ_ROUTE_REJECTED: " + route.name());
-            }
-            transactionCompletionExecutor.executeAfterCommit(
-                    () -> log.info("Local message {} on route {}", payload.getClass().getSimpleName(), route));
-        }
     }
 
     /** Same expiry-and-release contract as the Redis claim, without a Redis deployment. */

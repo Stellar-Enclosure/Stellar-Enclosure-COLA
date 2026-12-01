@@ -24,7 +24,7 @@ ARG APP_GID=10001
 LABEL org.opencontainers.image.build.engine="${CONTAINER_ENGINE}"
 
 ENV TZ=UTC \
-    SPRING_PROFILES_ACTIVE=prod \
+    SPRING_PROFILES_ACTIVE=prod,readwrite,outbox \
     APP_DATASOURCE_MODE=SHARDING \
     JAVA_OPTS="-Duser.timezone=UTC -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
 

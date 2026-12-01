@@ -25,16 +25,16 @@ public interface TeachingApplicationConvertor extends BaseForwardConverter<Cours
     CreateCourseCommand toImportedCommand(CourseImportedEvent event);
 
     @Override
-    @Mapping(target = "id", source = "id")
-    @Mapping(target = "code", source = "code.value")
-    @Mapping(target = "name", source = "name")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "id", expression = "java(source.id())")
+    @Mapping(target = "code", expression = "java(source.code().value())")
+    @Mapping(target = "name", expression = "java(source.name())")
+    @Mapping(target = "status", expression = "java(source.status().externalCode())")
     CourseResult toTarget(Course source);
 
-    @Mapping(target = "id", source = "id.value")
-    @Mapping(target = "name", source = "name")
-    @Mapping(target = "semester", source = "semester.value")
-    @Mapping(target = "status", source = "status")
+    @Mapping(target = "id", expression = "java(source.id().value())")
+    @Mapping(target = "name", expression = "java(source.name())")
+    @Mapping(target = "semester", expression = "java(source.semester().value())")
+    @Mapping(target = "status", expression = "java(source.status().externalCode())")
     @Mapping(target = "scheduleCount", constant = "0")
     SchoolClassResult toSchoolClassResult(SchoolClass source);
 
@@ -42,11 +42,11 @@ public interface TeachingApplicationConvertor extends BaseForwardConverter<Cours
     @Mapping(target = "id", expression = "java(source.schoolClass().id().value())")
     @Mapping(target = "name", expression = "java(source.schoolClass().name())")
     @Mapping(target = "semester", expression = "java(source.schoolClass().semester().value())")
-    @Mapping(target = "status", expression = "java(source.schoolClass().status().name())")
+    @Mapping(target = "status", expression = "java(source.schoolClass().status().externalCode())")
     @Mapping(target = "scheduleCount", expression = "java(source.schedules().size())")
     SchoolClassResult toSchoolClassResult(SchoolClassAggregate source);
 
-    @Mapping(target = "courseCode", source = "course.code")
+    @Mapping(target = "courseCode", expression = "java(course.code())")
     @Mapping(target = "startsAt", source = "command.startsAt")
     @Mapping(target = "endsAt", source = "command.endsAt")
     CourseScheduleBO toSchedule(ScheduleCourseCommand command, Course course);

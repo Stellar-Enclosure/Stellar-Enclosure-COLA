@@ -11,11 +11,11 @@ public enum RoleStatus implements EgonEnum {
 
     private final int code;
 
-    private final String message;
+    private final String externalCode;
 
-    RoleStatus(int code, String message) {
+    RoleStatus(int code, String externalCode) {
         this.code = code;
-        this.message = message;
+        this.externalCode = externalCode;
     }
 
     @Override
@@ -25,6 +25,19 @@ public enum RoleStatus implements EgonEnum {
 
     @Override
     public String getMessage() {
-        return message;
+        return externalCode;
+    }
+
+    public String externalCode() {
+        return externalCode;
+    }
+
+    public static RoleStatus fromExternalCode(String code) {
+        for (RoleStatus status : values()) {
+            if (status.externalCode.equals(code)) {
+                return status;
+            }
+        }
+        throw new IllegalArgumentException("Unknown RoleStatus code: " + code);
     }
 }

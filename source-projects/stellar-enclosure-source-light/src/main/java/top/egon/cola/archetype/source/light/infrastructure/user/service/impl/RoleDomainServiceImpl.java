@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -42,7 +41,6 @@ public class RoleDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Role save(Role role) {
         RolePO po = converter.toTarget(role);
         RolePO current = roleRepository.selectByCode(po.getCode()).stream().findFirst().orElse(null);
@@ -54,7 +52,6 @@ public class RoleDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public void savePermissions(RolePermissionAggregate aggregate) {
         aggregate.permissions().forEach(permissionCode -> {
             if (!rolePermissionRepository.save(

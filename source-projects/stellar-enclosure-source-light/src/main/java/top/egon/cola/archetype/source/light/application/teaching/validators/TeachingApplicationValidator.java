@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
-import top.egon.cola.archetype.source.light.application.teaching.pojo.command.CreateCourseCommand;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.CreateSchoolClassCommand;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.ScheduleCourseCommand;
 import top.egon.cola.archetype.source.light.common.exception.TeachingUseCaseException;
@@ -29,16 +28,6 @@ public class TeachingApplicationValidator extends BaseValidator {
     }
 
     public void validate(CreateSchoolClassCommand command) {
-        validateBean(command);
-        requireText(command.name(), "INVALID_CLASS", "class name is required");
-        requireText(command.semester(), "INVALID_SEMESTER", "semester is required");
-        requireOperator(command.operatorId(), command.idempotencyKey());
-    }
-
-    public void validate(CreateCourseCommand command) {
-        validateBean(command);
-        requireText(command.code(), "INVALID_COURSE", "course code is required");
-        requireText(command.name(), "INVALID_COURSE", "course name is required");
         requireOperator(command.operatorId(), command.idempotencyKey());
     }
 
@@ -47,7 +36,6 @@ public class TeachingApplicationValidator extends BaseValidator {
                 || !command.startsAt().isBefore(command.endsAt())) {
             throw new TeachingUseCaseException("INVALID_SCHEDULE", "startsAt must be before endsAt");
         }
-        validateBean(command);
         requireOperator(command.operatorId(), command.idempotencyKey());
     }
 

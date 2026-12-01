@@ -6,7 +6,6 @@ import top.egon.cola.archetype.source.light.domain.user.vos.RoleCode;
 import top.egon.cola.archetype.source.light.infrastructure.user.po.RolePO;
 import org.mapstruct.Mapper;
 import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.ObjectFactory;
@@ -19,7 +18,6 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 public interface RolePOConverter extends BaseConverter<Role, RolePO> {
 
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
@@ -30,7 +28,7 @@ public interface RolePOConverter extends BaseConverter<Role, RolePO> {
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "code", expression = "java(source.code().value())")
     @Mapping(target = "name", expression = "java(source.name())")
-    @Mapping(target = "status", expression = "java(source.status().name())")
+    @Mapping(target = "status", expression = "java(source.status().externalCode())")
     RolePO toTarget(Role source);
 
     @Override
@@ -41,7 +39,7 @@ public interface RolePOConverter extends BaseConverter<Role, RolePO> {
     @Named("restoreDomain")
     default Role restoreDomain(RolePO target) {
         return new Role(new RoleCode(target.getCode()), target.getName(),
-                RoleStatus.valueOf(target.getStatus()));
+                RoleStatus.fromExternalCode(target.getStatus()));
     }
 
     @BeanMapping(ignoreByDefault = true)

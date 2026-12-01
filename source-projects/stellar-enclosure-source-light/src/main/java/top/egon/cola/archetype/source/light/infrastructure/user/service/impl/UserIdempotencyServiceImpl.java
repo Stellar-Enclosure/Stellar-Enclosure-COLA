@@ -8,14 +8,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
 import top.egon.cola.archetype.source.light.domain.user.service.UserIdempotencyService;
 import top.egon.cola.archetype.source.light.infrastructure.config.TransactionCompletionExecutor;
 
 import java.time.Duration;
 
 /** SET-if-absent request claim, released again when the caller's transaction does not commit. */
-@Validated
 @Service("userIdempotencyService")
 @ConditionalOnProperty(name = "app.integrations.redis.enabled", havingValue = "true")
 @RequiredArgsConstructor(onConstructor_ = @Autowired)

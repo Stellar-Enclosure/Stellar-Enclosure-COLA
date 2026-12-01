@@ -6,7 +6,6 @@ import top.egon.cola.archetype.source.light.domain.user.vos.UserId;
 import top.egon.cola.archetype.source.light.infrastructure.user.po.UserPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.BeanMapping;
-import org.mapstruct.Builder;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.ObjectFactory;
@@ -19,7 +18,6 @@ import top.egon.cola.component.common.core.converter.BaseConverter;
 public interface UserPOConverter extends BaseConverter<User, UserPO> {
 
     @Override
-    @BeanMapping(builder = @Builder(disableBuilder = true))
     @Mapping(target = "id", expression = "java(source.id().value())")
     @Mapping(target = "tenantId", ignore = true)
     @Mapping(target = "createUserId", ignore = true)
@@ -31,7 +29,7 @@ public interface UserPOConverter extends BaseConverter<User, UserPO> {
     @Mapping(target = "externalId", expression = "java(source.externalId())")
     @Mapping(target = "name", expression = "java(source.name())")
     @Mapping(target = "email", expression = "java(source.email())")
-    @Mapping(target = "status", expression = "java(source.status().name())")
+    @Mapping(target = "status", expression = "java(source.status().externalCode())")
     UserPO toTarget(User source);
 
     @Override
@@ -42,7 +40,7 @@ public interface UserPOConverter extends BaseConverter<User, UserPO> {
     @Named("restoreDomain")
     default User restoreDomain(UserPO target) {
         return new User(new UserId(target.getId()), target.getExternalId(), target.getName(),
-                target.getEmail(), UserStatus.valueOf(target.getStatus()));
+                target.getEmail(), UserStatus.fromExternalCode(target.getStatus()));
     }
 
     @BeanMapping(ignoreByDefault = true)

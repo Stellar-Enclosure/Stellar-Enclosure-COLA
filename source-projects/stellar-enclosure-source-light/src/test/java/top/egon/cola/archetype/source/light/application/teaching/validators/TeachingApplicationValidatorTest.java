@@ -4,7 +4,6 @@ import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import top.egon.cola.archetype.source.light.application.teaching.pojo.command.CreateCourseCommand;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.CreateSchoolClassCommand;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.ScheduleCourseCommand;
 import top.egon.cola.archetype.source.light.common.exception.TeachingUseCaseException;
@@ -43,7 +42,7 @@ class TeachingApplicationValidatorTest {
 
     @Test
     void rejects_missing_operator_context() {
-        CreateCourseCommand command = new CreateCourseCommand("math", "Mathematics", " ", "request-1");
+        CreateSchoolClassCommand command = new CreateSchoolClassCommand("Class One", "2026-FALL", " ", "request-1");
 
         TeachingUseCaseException error = assertThrows(
                 TeachingUseCaseException.class, () -> validator.validate(command));

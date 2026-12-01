@@ -6,11 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.command.CreateCourseCommand;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.convertor.TeachingApplicationConvertor;
 import top.egon.cola.archetype.source.light.application.teaching.pojo.result.CourseResult;
-import top.egon.cola.archetype.source.light.application.teaching.validators.TeachingApplicationValidator;
 import top.egon.cola.archetype.source.light.common.exception.TeachingDomainException;
 import top.egon.cola.archetype.source.light.common.exception.TeachingUseCaseException;
 import top.egon.cola.archetype.source.light.domain.teaching.entities.Course;
@@ -39,20 +38,21 @@ public class CreateCourseCmdExe {
     @Qualifier("courseIdempotencyService")
     private final CourseIdempotencyService courseIdempotencyService;
 
-    @Qualifier("teachingApplicationValidator")
-    private final TeachingApplicationValidator applicationValidator;
-
     @Qualifier("teachingApplicationConvertorImpl")
     private final TeachingApplicationConvertor convertor;
 
-    @Transactional
+    private final TransactionOperations transaction;
+
     public CourseResult execute(CreateCourseCommand command) {
-        applicationValidator.validate(command);
-        claim(command.idempotencyKey());
         CourseCode code = new CourseCode(command.code());
         teachingQueryService.findExternalCourse(code)
                 .orElseThrow(() -> new TeachingUseCaseException(
                         "EXTERNAL_COURSE_NOT_FOUND", "external course not found"));
+        return transaction.execute(status -> persist(command, code));
+    }
+
+    private CourseResult persist(CreateCourseCommand command, CourseCode code) {
+        claim(command.idempotencyKey());
         try {
             Course saved = courseDomainService.save(courseDomainService.createCourse(code, command.name()));
             teachingEventService.publish(TeachingEvent.courseCreated(saved.id()));

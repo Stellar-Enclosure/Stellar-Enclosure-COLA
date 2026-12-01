@@ -17,7 +17,7 @@ public final class RecordingMqMessageService implements MqMessageService {
     private final List<Publication> publications = new ArrayList<>();
 
     @Override
-    public void publish(MqRouteEnum route, Object payload) {
+    public void publish(MqRouteEnum route, Object payload, String eventId) {
         publications.add(new Publication(route, payload));
     }
 

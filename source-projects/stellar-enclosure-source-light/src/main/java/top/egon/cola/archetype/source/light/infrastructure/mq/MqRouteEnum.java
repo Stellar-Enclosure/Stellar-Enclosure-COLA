@@ -87,6 +87,12 @@ public enum MqRouteEnum implements EgonEnum {
         return payloadType.isInstance(payload);
     }
 
+    public void requireOutboundPayload(Object payload) {
+        if (eventType == null || !accepts(payload)) {
+            throw new IllegalStateException("MQ_ROUTE_REJECTED: " + name());
+        }
+    }
+
     public String consumerQueue(String applicationName) {
         return applicationName + "." + queueSuffix;
     }

@@ -10,11 +10,11 @@ public enum PermissionStatus implements EgonEnum {
 
     private final int code;
 
-    private final String message;
+    private final String externalCode;
 
-    PermissionStatus(int code, String message) {
+    PermissionStatus(int code, String externalCode) {
         this.code = code;
-        this.message = message;
+        this.externalCode = externalCode;
     }
 
     @Override
@@ -24,6 +24,19 @@ public enum PermissionStatus implements EgonEnum {
 
     @Override
     public String getMessage() {
-        return message;
+        return externalCode;
+    }
+
+    public String externalCode() {
+        return externalCode;
+    }
+
+    public static PermissionStatus fromExternalCode(String code) {
+        for (PermissionStatus status : values()) {
+            if (status.externalCode.equals(code)) {
+                return status;
+            }
+        }
+        throw new IllegalArgumentException("Unknown PermissionStatus code: " + code);
     }
 }

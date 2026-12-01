@@ -36,7 +36,6 @@ public class CourseRepository extends EgonColaRepository<CourseDAO, CoursePO> {
     @Qualifier("courseDAO")
     private final CourseDAO baseMapper;
     @Getter(AccessLevel.PROTECTED)
-    @Qualifier("egon.cola.component.mybatis-plus-top.egon.cola.component.common.mybatis.autoconfigure.EgonColaMybatisPlusProperties")
     private final EgonColaMybatisPlusProperties properties;
 
     @Qualifier("egonColaCacheMutationExecutor")

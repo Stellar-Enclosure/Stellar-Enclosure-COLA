@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 import top.egon.cola.component.common.id.snowflake.SnowflakeIdGenerator;
 
 import java.util.Optional;
@@ -37,7 +36,6 @@ public class CourseDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Course save(Course course) {
         CoursePO po = converter.toTarget(course);
         CoursePO current = po.getId() == null ? null : courseRepository.getById(po.getId());

@@ -1,17 +1,22 @@
 package top.egon.cola.archetype.source.light.application.user.manage;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import top.egon.cola.archetype.source.light.application.user.executor.command.CreateUserCmdExe;
+import top.egon.cola.archetype.source.light.application.user.executor.query.GetUserQueryExe;
 import top.egon.cola.archetype.source.light.application.user.manage.impl.UserManageImpl;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.CreateUserCommand;
 import top.egon.cola.archetype.source.light.application.user.pojo.convertor.UserApplicationConvertor;
 import top.egon.cola.archetype.source.light.application.user.pojo.query.GetUserQuery;
 import top.egon.cola.archetype.source.light.application.user.pojo.result.UserResult;
-import top.egon.cola.archetype.source.light.application.user.validators.UserApplicationValidator;
 import top.egon.cola.archetype.source.light.common.exception.UserDomainException;
 import top.egon.cola.archetype.source.light.common.exception.UserUseCaseException;
 import top.egon.cola.archetype.source.light.domain.user.entities.User;
@@ -27,6 +32,9 @@ import top.egon.cola.archetype.source.light.domain.user.vos.UserEvent;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -41,34 +49,52 @@ class UserManageTest {
     @Mock UserQueryService userQueryService;
     @Mock UserEventService userEventService;
     @Mock UserIdempotencyService userIdempotencyService;
-    @Mock UserApplicationValidator applicationValidator;
     @Mock UserApplicationConvertor convertor;
-    @InjectMocks UserManageImpl manage;
+    private UserManageImpl manage;
+
+    @BeforeEach
+    void setUp() {
+        var dataSource = new DriverManagerDataSource("jdbc:h2:mem:user-create-cmd", "sa", "");
+        var transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        manage = new UserManageImpl(
+                new CreateUserCmdExe(userDomainService, userQueryService,
+                        userEventService, userIdempotencyService,
+                        convertor, transaction),
+                new GetUserQueryExe(userDomainService, convertor));
+    }
 
     @Test
     void creates_user_through_domain_service() {
         User user = activeUser();
         when(userIdempotencyService.claim("request-1")).thenReturn(true);
-        when(userQueryService.findExternalUser("ext-1"))
-                .thenReturn(Optional.of(new ExternalUser("ext-1", "Mario")));
+        when(userQueryService.findExternalUser("ext-1")).thenAnswer(invocation -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            return Optional.of(new ExternalUser("ext-1", "Mario"));
+        });
         when(userDomainService.createUser("ext-1", "Mario", "mario@example.com"))
                 .thenReturn(user);
-        when(userDomainService.save(user)).thenReturn(user);
+        when(userDomainService.save(user)).thenAnswer(invocation -> {
+            assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
+            return user;
+        });
         when(convertor.toTarget(user)).thenReturn(result());
 
         UserResult result = manage.create(command());
 
         assertEquals("Mario", result.name());
-        verify(applicationValidator).validate(command());
         ArgumentCaptor<UserEvent> published = ArgumentCaptor.forClass(UserEvent.class);
         verify(userEventService).publish(published.capture());
         assertEquals("user.created", published.getValue().type());
         assertEquals(USER_ID, published.getValue().aggregateId());
+        assertNotNull(published.getValue().eventId());
+        assertEquals("v1", published.getValue().schemaVersion());
     }
 
     @Test
     void rejects_a_replayed_request_before_touching_the_aggregate() {
         when(userIdempotencyService.claim("request-1")).thenReturn(false);
+        when(userQueryService.findExternalUser("ext-1"))
+                .thenReturn(Optional.of(new ExternalUser("ext-1", "Mario")));
 
         UserUseCaseException error = assertThrows(
                 UserUseCaseException.class, () -> manage.create(command()));
@@ -79,7 +105,6 @@ class UserManageTest {
 
     @Test
     void rejects_missing_external_user() {
-        when(userIdempotencyService.claim("request-1")).thenReturn(true);
         when(userQueryService.findExternalUser("ext-1")).thenReturn(Optional.empty());
 
         UserUseCaseException error = assertThrows(

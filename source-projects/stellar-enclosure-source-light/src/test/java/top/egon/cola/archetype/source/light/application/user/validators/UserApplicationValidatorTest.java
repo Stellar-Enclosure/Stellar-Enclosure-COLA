@@ -5,7 +5,6 @@ import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.AssignRoleCommand;
-import top.egon.cola.archetype.source.light.application.user.pojo.command.CreateUserCommand;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.GrantPermissionCommand;
 import top.egon.cola.archetype.source.light.common.exception.UserUseCaseException;
 import top.egon.cola.component.common.core.validation.ValidationUtils;
@@ -27,8 +26,7 @@ class UserApplicationValidatorTest {
 
     @Test
     void rejects_missing_operator_context() {
-        CreateUserCommand command = new CreateUserCommand(
-                "ext-1", "Mario", "mario@example.com", " ", "request-1");
+        AssignRoleCommand command = new AssignRoleCommand(1001L, "teacher", " ", "request-1");
 
         UserUseCaseException error = assertThrows(UserUseCaseException.class, () -> validator.validate(command));
 

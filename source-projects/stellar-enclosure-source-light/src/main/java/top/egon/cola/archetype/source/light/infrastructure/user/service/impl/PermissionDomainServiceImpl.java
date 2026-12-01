@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -46,7 +45,6 @@ public class PermissionDomainServiceImpl
     }
 
     @Override
-    @Transactional
     public Permission save(Permission permission) {
         PermissionPO po = converter.toTarget(permission);
         PermissionPO current = permissionRepository.selectByCode(po.getCode()).stream().findFirst().orElse(null);

@@ -6,11 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import top.egon.cola.archetype.source.light.application.user.pojo.command.CreateUserCommand;
 import top.egon.cola.archetype.source.light.application.user.pojo.convertor.UserApplicationConvertor;
 import top.egon.cola.archetype.source.light.application.user.pojo.result.UserResult;
-import top.egon.cola.archetype.source.light.application.user.validators.UserApplicationValidator;
 import top.egon.cola.archetype.source.light.common.exception.UserDomainException;
 import top.egon.cola.archetype.source.light.common.exception.UserUseCaseException;
 import top.egon.cola.archetype.source.light.domain.user.entities.User;
@@ -38,19 +37,20 @@ public class CreateUserCmdExe {
     @Qualifier("userIdempotencyService")
     private final UserIdempotencyService userIdempotencyService;
 
-    @Qualifier("userApplicationValidator")
-    private final UserApplicationValidator applicationValidator;
-
     @Qualifier("userApplicationConvertorImpl")
     private final UserApplicationConvertor convertor;
 
-    @Transactional
+    private final TransactionOperations transaction;
+
     public UserResult execute(CreateUserCommand command) {
-        applicationValidator.validate(command);
-        claim(command.idempotencyKey());
         userQueryService.findExternalUser(command.externalId())
                 .orElseThrow(() -> new UserUseCaseException(
                         "EXTERNAL_USER_NOT_FOUND", "external user not found"));
+        return transaction.execute(status -> persist(command));
+    }
+
+    private UserResult persist(CreateUserCommand command) {
+        claim(command.idempotencyKey());
         try {
             User saved = userDomainService.save(userDomainService.createUser(
                     command.externalId(), command.name(), command.email()));
