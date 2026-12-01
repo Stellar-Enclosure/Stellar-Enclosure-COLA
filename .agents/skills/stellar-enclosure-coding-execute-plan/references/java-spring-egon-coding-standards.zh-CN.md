@@ -2,9 +2,9 @@
 
 依赖变更和 DDL/CRUD 模板遵循 `references/backend-code-generation.md` 及执行 skill 的自主决策规则。考虑单独授权引入依赖前，先尝试利用已有能力合规实现。
 
-Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
+Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
 
-> 本文件是 `references/java-spring-egon-coding-standards.md` 的全中文审核镜像。第一个 Java Step 前必须先读取 `references/user-mandated-java-rules.zh-CN.md`，再读取本文；每个 Step 门禁和最终审核都要应用。逐字规则是绝对约束，本文只能补执行证据，不能弱化，也不授权无关清理。
+> 本文件是 `references/java-spring-egon-coding-standards.md` 的全中文审核镜像。第一个 Java Step 前必须先读取 `references/user-mandated-java-rules.zh-CN.md`，再读取本文；每个 Step 门禁和最终审核都要应用。生效规则是绝对约束，本文只能补执行证据，不能弱化，也不授权无关清理。
 
 ## 优先级与停止边界
 
@@ -17,7 +17,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 第一个 Step 前以及 Step 首次触达新模块时：
 
 1. 检查真实 Tree、Build Manifest、Java/Spring Boot 版本、依赖管理、`lombok.config`、生成源码、测试和全部环境 Profile；
-2. 根据证据且只识别一种允许架构：传统 `biz.controller`、`biz.service`、嵌套 `biz.service.impl`、`biz.dao`、`biz.config`、`biz.utils`、`biz.domain`；或准确的 light/service/web/Open Archetype Tree、Verifier 与依赖方向；
+2. 根据证据且只识别一种允许架构：传统 `biz.controller`、`biz.service`、嵌套 `biz.service.impl`、`biz.dao`、`biz.config`、`biz.utils`、`biz.domain`；或准确的 Light、Service、Web archetype Tree、Verifier 与依赖方向；
 3. 搜索模块和 Egon-COLA 已有 Entity/PO、BO/DTO/VO、Query/Command/Event、Converter、Validator、Component、Repository/DAO、Gateway、Service/Domain Service、Exception、Result、Enum、工具、Starter 和基础设施；
 4. 对照当前路径和解析依赖重新验证 Plan 复用账本；
 5. 优先 JDK/Spring/Spring Boot，再选已有 Starter、Egon-COLA Component/公共设施或模块内抽象；
@@ -35,7 +35,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 
 ### 校验与规范化
 
-每个受影响层间输入交接使用 `spring-boot-starter-validation` 的 Jakarta Bean Validation；只校验 Controller 失败。分别检查外部 -> Controller/Adapter、Controller/Adapter -> Service/Application、Service/Application -> Domain Service/Component、Service/Application -> DAO/Repository/Gateway、Event/Job/内部重入，包含 `@Valid`、`@Validated`、准确 Group、`ValidationUtils`、错误和测试。
+每组输入约束在选定的 Controller、Facade、Consumer、Job 或共享 Application 入口校验一次。记录 Jakarta 约束、分组、格式归一化、错误映射和正反测试。内部调用遵循已验证的契约。
 
 电话号码在一个命名边界使用 libphonenumber 等成熟方案处理地区、规范化和有效性。业务约束使用自定义注解与 ConstraintValidator 扩展，通用规则复用原生约束；ValidationUtils 仅手工触发，不承载全部业务校验。
 
@@ -55,7 +55,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 - 具体业务类使用 Lombok `@Slf4j`，日志参数化、可操作、不泄密；
 - 每个 Spring Bean 有稳定显式组件/`@Bean` 名；
 - Final 字段配合 Lombok `@RequiredArgsConstructor`，禁止字段 `@Autowired` 和业务手写注入构造器；
-- 每个依赖字段使用 `@Qualifier("stableBeanName")`；
+- 在消歧或明确绑定时使用 `@Qualifier("stableBeanName")`。
 - 检查 `lombok.config` 会把 Qualifier 复制到生成构造参数，不能假设字段注解自动生效。
 
 ### 工具、JSON、时间与配置
@@ -67,7 +67,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 
 ### 复杂业务行为
 
-分类每个触达业务 Flow。每个 Complex Flow 使用有效 Spec 要求的模式，或在实现开放时自主选择成熟模式。将选择记入 Plan 或 Step 证据，并落实参与者、选择、接线、编排、失败处理和测试。Complex 逻辑禁止直接 `if/else`、`switch` 或类型/字符串/反射分发。Simple Flow 保持直接。
+落实有效 Plan 中服务具体变化点的模式，并验证参与者、选择、失败和测试。直接流程保持直接。
 
 ## 每 Step 阻断型 Manual Check
 
@@ -91,7 +91,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 | `MC-REUSE-001` | 新增前已检查 Spring/Starter/Egon/模块复用 |
 | `MC-DEP-001` | 新依赖变更有授权及引入依据，自研有必要的能力缺口证据 |
 | `MC-NAME-001` | 触达类型语义明确且无含糊载体后缀 |
-| `MC-VALID-001` | 跨层输入使用 Validation、Group、规范化和测试 |
+| `MC-VALID-001` | 每组输入约束在一个入口校验，有分组、规范化、错误映射和测试证据 |
 | `MC-MODEL-001` | 已使用 值对象 record/普通 class 与按场景选择的 Builder，否则冲突阻断 |
 | `MC-CONVERT-001` | 每个新增受影响 Converter 使用 MapStruct/MapStructPlus，双向映射使用 Egon `BaseConverter`，不可逆投影使用 `BaseForwardConverter` |
 | `MC-LOG-001` | 触达业务类使用 `@Slf4j` 和安全日志 |
@@ -100,7 +100,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 | `MC-JSON-001` | Jackson 是唯一 JSON 体系且契约注解正确 |
 | `MC-TIME-001` | 时间使用 `java.time` 并明确语义 |
 | `MC-CONFIG-001` | 所有环境 Profile 保持等价配置 Key |
-| `MC-PATTERN-001` | 每个 Complex Flow 实现有效 Plan 中的模式。Simple Flow 保持直接。 |
+| `MC-PATTERN-001` | 设计模式解决有证据的真实变化点，直接流程保持直接 |
 | `MC-SCOPE-001` | 触达代码合规且无无关大重构 |
 | `MC-TEST-001` | 聚焦测试/静态检查证明适用规范与行为 |
 | `MC-BLOCKER-001` | 所有阻断/失败已关闭且无静默例外 |
@@ -115,7 +115,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 ## 构造器注入补充规则（2026-10-13）
 
 Spring 依赖注入构造器即使只有一个，也统一显式声明 `@Autowired`。保留 final 依赖字段，采用
-`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；具名 Bean、每个 `@Qualifier` 和构造参数复制配置保持。
+`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；保留稳定 Bean 名。需要消歧或明确绑定时，使用 `@Qualifier` 并验证其传播到构造参数。
 多个构造器时，仅标注实际用于依赖注入的构造器。字段注入仍禁止。
 DTO、PO、异常、纯 Domain 值对象构造和 `@ConfigurationProperties` 构造绑定不适用本规则；给绑定构造器
 添加 `@Autowired` 会改变绑定语义。验证实际生成构造器的注解和参数 Qualifier，不能只检查 Lombok 文本。

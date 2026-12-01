@@ -2,9 +2,9 @@
 
 Dependency introduction and DDL/CRUD templates must also follow `references/backend-code-generation.md`: no autonomous dependencies; an unmet capability requires a user-approved introduction plan.
 
-Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
+Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
 
-> 本文件是 `references/java-spring-egon-coding-standards.md` 的全中文审核镜像。每个 Java Plan 必须先读取 `references/user-mandated-java-rules.zh-CN.md`，再完整读取本文。逐字规则是绝对约束；本文增加仓库规划证据，不能弱化规则，也不授权重设计或无关重构。
+> 本文件是 `references/java-spring-egon-coding-standards.md` 的全中文审核镜像。每个 Java Plan 必须先读取 `references/user-mandated-java-rules.zh-CN.md`，再完整读取本文。生效规则是绝对约束；本文增加仓库规划证据，不能弱化规则，也不授权重设计或无关重构。
 
 ## 规则优先级与触达范围
 
@@ -25,12 +25,12 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 
 组件已覆盖的能力必须优先复用 Egon-COLA；剩余能力检查 JDK/Spring、已有 Starter 和模块内实现，缺口有证据后先阻断并由用户批准具体依赖引入方案，再进行依赖修改；不得自行引入。不得重复实现 Spring/Egon-COLA 已有能力。
 
-必须在当前基线重新核实。候选包括 common core 的 `BaseConverter<S,T>` / `BaseForwardConverter<S,T>`、`ValidationUtils`、MapStructPlus、`spring-boot-starter-validation`、Archetype `lombok.config` 的 Qualifier 传播以及 light/service/web 与 Open Archetype。
+必须在当前基线重新核实。候选包括 common core 的 `BaseConverter<S,T>` / `BaseForwardConverter<S,T>`、`ValidationUtils`、MapStructPlus、`spring-boot-starter-validation`、Archetype `lombok.config` 的 Qualifier 传播以及 Light、Service、Web archetype。
 
 ## 只允许两种架构
 
 - **传统分层**：保持 `biz.controller`、`biz.service`、嵌套 `biz.service.impl`、`biz.dao`、`biz.config`、`biz.utils` 和语义化 `biz.domain`，依赖方向为 Controller -> Service 接口 -> `service.impl` -> DAO。
-- **精确 Egon-COLA Archetype**：严格遵循已选 Archetype 的生成 Tree、Verifier 和依赖；Light 使用单工程职责，Service/Web 使用 `common`、`facade`、`domain`、`application`、`infrastructure`、`adapter`、`starter`，Open 变体遵循自身契约。
+- **精确 Egon-COLA Archetype**：严格遵循已选 Archetype 的生成 Tree、Verifier 和依赖；Light 使用单工程职责，Service/Web 使用 `common`、`facade`、`domain`、`application`、`infrastructure`、`adapter`、`starter`。
 
 禁止第三种架构、通用 DDD 猜测、`biz.*` 与 COLA 混搭、模块改名或新增层。真实 Tree 不符合两者或证据冲突时，Plan 必须阻断并找用户决策。
 
@@ -46,7 +46,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 
 ### 跨层校验与规范化
 
-每个受影响层间输入交接都使用 `spring-boot-starter-validation` 的 Jakarta Bean Validation；只规划 Controller 校验不合格。分别规划外部 -> Controller/Adapter、Controller/Adapter -> Service/Application、Service/Application -> Domain Service/Component、Service/Application -> DAO/Repository/Gateway、Event/Job/内部重入，写 `@Valid`、`@Validated`、准确 Group、`ValidationUtils`、规范化、错误和测试。业务约束使用自定义注解与 ConstraintValidator 扩展，通用规则复用原生约束；ValidationUtils 仅手工触发，不承载全部业务校验。
+每组输入约束在选定的 Controller、Facade、Consumer、Job 或共享 Application 入口校验一次。记录 Jakarta 约束、分组、格式归一化、错误映射和正反测试。内部调用遵循已验证的契约。
 
 电话号码在一个命名边界使用 libphonenumber 等成熟方案，明确地区、规范格式、有效性、错误映射和测试；依赖缺失时必须先通过 Spec/依赖门禁。
 
@@ -64,7 +64,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 - 受影响具体业务类使用 `@Slf4j`，日志参数化且不泄密；
 - 每个 Spring Bean 在组件注解或 `@Bean` 中声明稳定显式名称；
 - Final 字段加 Lombok `@RequiredArgsConstructor`，禁止字段 `@Autowired` 和业务手写注入构造器；
-- 每个依赖字段使用 `@Qualifier("stableBeanName")`；
+- 在消歧或明确绑定时使用 `@Qualifier("stableBeanName")`。
 - 核对 `lombok.config` 会把 Qualifier 复制到生成构造参数，不具备时在范围内规划修复。
 
 ### 工具、JSON、时间与配置
@@ -76,7 +76,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 
 ### 业务建模与模式
 
-分类受影响业务 Flow。每个 Complex Flow 必须规划实际且符合仓库的 Strategy、Template Method、Factory、Chain of Responsibility、State、Specification、Domain Event 或其他合适模式，写参与者、文件、依赖顺序、注册/选择、编排、失败和测试。Complex 逻辑不能保留直接 `if/else`、`switch`、类型/字符串/反射分发。只有 Simple 逻辑可直接实现，且不能制造仪式性模式。
+为真实变化点选择能简化职责的模式，规划参与者、选择条件、失败行为与测试。直接流程保持直接。
 
 ## Step Manual Check 契约
 
@@ -90,16 +90,16 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 | `MC-REUSE-001` | 已先检查 Spring、Starter、Egon-COLA 和模块内复用 |
 | `MC-DEP-001` | 新依赖/自研有已证明缺口和批准，否则不新增 |
 | `MC-NAME-001` | 类型名语义明确且无含糊载体后缀 |
-| `MC-VALID-001` | 跨层输入使用 Validation、Group、获批规范化和测试 |
+| `MC-VALID-001` | 每组输入约束在一个入口校验，有分组、规范化、错误映射和测试证据 |
 | `MC-MODEL-001` | 准确规划 值对象 record/普通 class 与按场景选择的 Builder，否则构造器/框架冲突阻断 |
 | `MC-CONVERT-001` | 每个新增受影响 Converter 使用 MapStruct/MapStructPlus 与适用的 Egon `BaseConverter` 或 `BaseForwardConverter` 契约 |
 | `MC-LOG-001` | 业务类使用 `@Slf4j` 和安全日志 |
-| `MC-BEAN-001` | Bean 有稳定名称、Lombok 构造注入、Qualifier 和传播校验 |
+| `MC-BEAN-001` | Bean 有稳定名称和 Lombok 构造注入，适用时检查 Qualifier 传播 |
 | `MC-UTIL-001` | 只用获准工具且不新增重复 Helper |
 | `MC-JSON-001` | Jackson 是唯一 JSON 体系且注解符合协议 |
 | `MC-TIME-001` | 时间使用 `java.time` 并明确边界语义 |
 | `MC-CONFIG-001` | 所有环境保持等价配置 Key 结构 |
-| `MC-PATTERN-001` | 每个 Complex 业务 Flow 有具体模式；只有 Simple 逻辑保持直接 |
+| `MC-PATTERN-001` | 设计模式解决有证据的真实变化点，直接流程保持直接 |
 | `MC-SCOPE-001` | 触达代码合规且无无关大重构，例外明确 |
 | `MC-TEST-001` | 聚焦测试/静态门禁证明每项适用规范 |
 | `MC-BLOCKER-001` | 所有阻断/失败已关闭，无未知或静默例外 |
@@ -118,7 +118,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 ## 构造器注入补充规则（2026-10-13）
 
 Spring 依赖注入构造器即使只有一个，也统一显式声明 `@Autowired`。保留 final 依赖字段，采用
-`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；具名 Bean、每个 `@Qualifier` 和构造参数复制配置保持。
+`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；保留稳定 Bean 名。需要消歧或明确绑定时，使用 `@Qualifier` 并验证其传播到构造参数。
 多个构造器时，仅标注实际用于依赖注入的构造器。字段注入仍禁止。
 DTO、PO、异常、纯 Domain 值对象构造和 `@ConfigurationProperties` 构造绑定不适用本规则；给绑定构造器
 添加 `@Autowired` 会改变绑定语义。验证实际生成构造器的注解和参数 Qualifier，不能只检查 Lombok 文本。

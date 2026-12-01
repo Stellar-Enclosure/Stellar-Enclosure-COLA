@@ -2,7 +2,7 @@
 
 本目录包含四个仅面向 coding 场景的仓库级 skill：
 
-- `$stellar-enclosure-coding-create-new-module`：用一个非 open 的 `stellar-enclosure-archetype-{light,service,web,agent}` 生成真实业务项目。不选手写骨架，不选 `-open`。
+- `$stellar-enclosure-coding-create-new-module`：从 `stellar-enclosure-archetype-{light,service,web,agent}` 选择一个模板生成业务项目。
 - `$stellar-enclosure-coding-writing-spec`：基于当前仓库编写系统架构、概要设计或详细设计 Spec，输出到 `docs/egon/spec`。
 - `$stellar-enclosure-coding-writing-plan`：基于一份明确 Spec 编写有严格文件顺序和验收条件的实施 Plan，输出到 `docs/egon/plan`。
 - `$stellar-enclosure-coding-execute-plan`：基于一份已获准执行的 Plan 逐 Step 修改、验证并提交代码；每个 Step 必须形成独立提交，最后独立审核实现是否满足全部有效 Spec。
@@ -15,7 +15,7 @@
 ## 典型工作流
 
 ```text
-新业务项目：$stellar-enclosure-coding-create-new-module 选择唯一非 open archetype 并 archetype:generate
+新业务项目：$stellar-enclosure-coding-create-new-module 选择一个受支持的 archetype 并 archetype:generate
 仅创建脚手架时交接 archetype 来源与待清理示例；同一请求已有业务工作则继续进入 Spec
 $stellar-enclosure-coding-writing-spec 为当前编码需求编写技术 Spec，并在首次业务工作时盘点整个目标项目示例
 用户审核并明确接受 Spec
@@ -53,7 +53,7 @@ docs/egon/plan/YYYY-MM-DD-HH-MM-ABSTRACT.md
 
 ## 后端模板生成与依赖审批
 
-三个设计/实施 skill 各自带一份必须保持相同的 `references/backend-code-generation.md`：不允许自行引入依赖，缺口必须阻断并提交用户审批方案。三个 skill 各自内置后端生成器入口 `scripts/stellar-enclosure-codegen.sh`；从解析得到的 skill 绝对目录调用 `<skill-root>/scripts/stellar-enclosure-codegen.sh`，只负责 native Light/Web/Service 的初始 `CREATE TABLE` 建表模板；独立 `CREATE INDEX` 由 agent 审核，不参与生成器建模；`ALTER` 等后续结构变更由 agent 按获批 Spec/Plan 修改代码，不再用生成器刷新。FreeMarker 2.3.35 只属于生成器工具。Agent、Open 和传统三层不在 CLI 范围内，保持各自现有架构。Repository → DAO 只校验数据库表结构约束，业务规则在上层。脚手架自带代码仅供参考，真实业务实施 Step 必须删除或替换相应样例。每次 skill 驱动的初始生成还要把用到的 `src/main/resources/db/` SQL 追加到 `docs/egon/codegen/ddl-consumption-log.md`；该文件不是数据库执行记录。
+三个设计/实施 skill 各自带一份必须保持相同的 `references/backend-code-generation.md`：不允许自行引入依赖，缺口必须阻断并提交用户审批方案。三个 skill 各自内置后端生成器入口 `scripts/stellar-enclosure-codegen.sh`；从解析得到的 skill 绝对目录调用 `<skill-root>/scripts/stellar-enclosure-codegen.sh`，只负责 native Light/Web/Service 的初始 `CREATE TABLE` 建表模板；独立 `CREATE INDEX` 由 agent 审核，不参与生成器建模；`ALTER` 等后续结构变更由 agent 按获批 Spec/Plan 修改代码，不再用生成器刷新。FreeMarker 2.3.35 只属于生成器工具。Agent 和传统三层不在 CLI 范围内，保持各自现有架构。Repository → DAO 只校验数据库表结构约束，业务规则在上层。脚手架自带代码仅供参考，真实业务实施 Step 必须删除或替换相应样例。每次 skill 驱动的初始生成还要把用到的 `src/main/resources/db/` SQL 追加到 `docs/egon/codegen/ddl-consumption-log.md`；该文件不是数据库执行记录。
 
 - 时间规范同步中英文：Spec §6.3、Plan §4.9 记录 TIME 契约，MC-TIME-001 验证发生时刻 UTC 存储/传输、纯日期语义、显式业务时区计算与前端展示转换；创建 skill 只交接真实模板证据。既有 UTC LocalDateTime 单列兼容，skill 更新不授权修改业务/数据库/历史迁移。旧版本文档按原结构契约校验。
 

@@ -187,7 +187,7 @@ Illustrative structure only; replace every symbol/path/command with repository e
 - Input/output and state mapping: derive tenant from trusted context; canonical business fields -> request hash; persisted first result -> response.
 - Error and edge behavior: same hash replay; different hash conflict; unique race reloads winner; transaction failure writes no partial order/result.
 - Standards impact: `MC-ARCH-001`, `MC-REUSE-001`, `MC-NAME-001`, `MC-VALID-001`, `MC-MODEL-001`, `MC-CONVERT-001`, `MC-LOG-001`, `MC-BEAN-001`, `MC-PATTERN-001`, `MC-SCOPE-001` — preserve `biz.service.impl`, reuse qualified DAO/validator/converter Beans, use `@Slf4j`, and implement the Spec-selected pattern whenever the flow is Complex; only Simple flow remains direct.
-- Literal rule enforcement: `Rule 1`, `Rule 2`, `Rule 3`, `Rule 4`, `Rule 9`, `Rule 11` — use final semantic types, validate the layer handoff, apply the mandated model/converter/Bean annotations, implement the Spec-selected pattern for Complex logic, and remain under `biz.service.impl`.
+- Literal rule enforcement: `Rule 1`, `Rule 2`, `Rule 3`, `Rule 4`, `Rule 9`, `Rule 11` — use final semantic types, validate once at the use-case entry, apply the mandated model/converter/Bean annotations, implement the Spec-selected pattern for Complex logic, and remain under `biz.service.impl`.
 - Required change: Use the approved idempotency design in the order creation flow. Preserve the current route and derive the tenant from trusted context.
 
 - Complex logic (pseudocode):
@@ -286,7 +286,7 @@ If the same file must be modified in more than one Step, name the exact symbols/
 
 For Java work, read `references/user-mandated-java-rules.md` and `references/java-spring-egon-coding-standards.md` before dependency ordering. Each Step must list all applicable `MC-*` IDs and original `Rule N` values; every file must explain both `Standards impact` and `Literal rule enforcement`, not just repeat IDs. The Plan must state which exact test, static search, build output, profile comparison, or code review observation will prove each Step check before commit.
 
-Reject the Step when it invents an architecture, duplicates an existing capability, introduces an unapproved dependency, uses an ambiguous type name, omits cross-layer Validation/groups, plans manual object copying, leaves Bean names/Qualifiers implicit, mixes JSON/time stacks, changes only one environment profile, or hides hard-coded complexity. A known violation cannot be deferred to “later cleanup.”
+Reject the Step when it invents an architecture, duplicates an existing capability, introduces an unapproved dependency, uses an ambiguous type name, omits the owning input entry's Validation/groups, plans manual object copying, leaves Bean names/Qualifiers implicit, mixes JSON/time stacks, changes only one environment profile, or hides hard-coded complexity. A known violation cannot be deferred to “later cleanup.”
 
 The Chapter 12 Manual Check table is a second gate over the complete Plan. Every stable ID appears exactly once. PASS is legal only when each applicable row is PASS and each inapplicable row is evidence-backed N/A; any missing evidence, failure, blocker, unknown state, or unresolved exception makes the final verdict non-PASS.
 

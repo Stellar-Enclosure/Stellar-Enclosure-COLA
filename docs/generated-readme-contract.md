@@ -11,34 +11,29 @@
 | 1 | Maven Profiles and External Launch Arguments | Maven Profiles 与外部启动参数 | 全部 |
 | 2 | Build and Verification | 构建与验证 | 全部 |
 | 3 | CQERS Architecture | CQERS 架构 | 全部 |
-| 4 | Stack | 技术栈 | light-open、web-open |
-| 5 | Modules | 模块 | service、service-open、web、web-open |
-| 6 | Domain-First Structure | 领域优先结构 | light、light-open、service、web |
-| 7 | Dependency Graph | 依赖图 | light、light-open、web |
-| 8 | Shared Contracts | 公共契约 | light、light-open |
-| 9 | RPC Contracts | RPC 契约 | service-open、web-open |
-| 10 | API Endpoints | API 端点 | web-open |
-| 11 | Domains | 领域 | web |
-| 12 | Runtime Contract | 运行契约 | agent |
-| 13 | Knowledge Contract | 知识库契约 | agent |
-| 14 | Knowledge Ingest States | 知识库摄取状态 | agent |
-| 15 | Knowledge Configuration | 知识库配置 | agent |
-| 16 | Environment Contract | 环境配置契约 | agent |
-| 17 | Primary Workflows | 主要业务流程 | light、service |
-| 18 | IDs and Persistence | ID 与持久化 | light-open、service-open、web-open |
-| 19 | Runtime Profiles and Integrations | 运行 Profile 与集成 | light、service、service-open、web |
-| 20 | Integration Ownership | 集成职责 | web |
-| 21 | Runtime Governance | 运行治理 | light-open、web-open |
-| 22 | Error Contract | 错误契约 | web |
-| 23 | Native RPC and Tianshu | 原生 RPC 与 Tianshu | light、service、web |
-| 24 | Xingyuan Identity and Authorization | 星垣身份与授权 | service、web、agent |
-| 25 | Repository, CQE and PostgreSQL | Repository、CQE 与 PostgreSQL | 除 agent 外全部 |
-| 26 | Knowledge Repository Migration | 知识库 Repository 迁移 | agent |
-| 27 | Two-Level Cache | 二级缓存 | 全部 |
-| 28 | Java and CQE Coding Requirements | Java 与 CQE 编码规范 | 除 agent 外全部 |
-| 29 | UTC Time Contract | UTC 时间契约 | 全部 |
-| 30 | Container Delivery | 容器交付 | light、light-open、service、web |
-| 31 | Scope Boundary | 范围边界 | service |
+| 4 | Modules | 模块 | service、web |
+| 5 | Domain-First Structure | 领域优先结构 | light、service、web |
+| 6 | Dependency Graph | 依赖图 | light、web |
+| 7 | Shared Contracts | 公共契约 | light |
+| 8 | Domains | 领域 | web |
+| 9 | Runtime Contract | 运行契约 | agent |
+| 10 | Knowledge Contract | 知识库契约 | agent |
+| 11 | Knowledge Ingest States | 知识库摄取状态 | agent |
+| 12 | Knowledge Configuration | 知识库配置 | agent |
+| 13 | Environment Contract | 环境配置契约 | agent |
+| 14 | Primary Workflows | 主要业务流程 | light、service |
+| 15 | Runtime Profiles and Integrations | 运行 Profile 与集成 | light、service、web |
+| 16 | Integration Ownership | 集成职责 | web |
+| 17 | Error Contract | 错误契约 | web |
+| 18 | Native RPC and Tianshu | 原生 RPC 与 Tianshu | light、service、web |
+| 19 | Xingyuan Identity and Authorization | 星垣身份与授权 | service、web、agent |
+| 20 | Repository, CQE and PostgreSQL | Repository、CQE 与 PostgreSQL | 除 agent 外全部 |
+| 21 | Knowledge Repository Migration | 知识库 Repository 迁移 | agent |
+| 22 | Two-Level Cache | 二级缓存 | 全部 |
+| 23 | Java and CQE Coding Requirements | Java 与 CQE 编码规范 | 除 agent 外全部 |
+| 24 | UTC Time Contract | UTC 时间契约 | 全部 |
+| 25 | Container Delivery | 容器交付 | light、service、web |
+| 26 | Scope Boundary | 范围边界 | service |
 
 写作约定：
 
@@ -62,11 +57,8 @@ grep -n 'README' definitions/stellar-enclosure-archetype-<family>/src/test/resou
 | family | 英文 README 必须包含 | 中文 README 必须包含 | 禁止出现 |
 |---|---|---|---|
 | light | `# <工程名>`、`Docker`、`single Maven module`、三行依赖图（`start          -> adapter, infrastructure`、`adapter        -> application, facade`、`infrastructure -> domain`，列宽固定）、`Domain-First Structure`、`Primary Workflows`、`RABBITMQ_ENABLED=true`、`ConfigCipherCli`、MP 七项、交付六项、分支三项、`` from `main` `` | `# <工程名>`、MP 七项 | `Student Management`、`计费`、`Charge`、`docker build -t` |
-| light-open | `Dynamic Thread Pool`、`MyBatis-Plus`、`manual` | — | — |
-| service | 分支三项、`` `main` ``、`RabbitMQ support is intentionally basic transport`、`Organization Facade client is an unused infrastructure foundation`、`The Evaluation contract is published by this project itself`、`organization-facade.group-id` / `.artifact-id` / `.version` / `.package`、`domain/exam/entities`、`application/course/manage`、`infrastructure/exam/dao`、`infrastructure/exam/service/impl`、`adapter/exam/mq`、MP 七项、`service-only`、交付六项 | MP 七项、四个 `organization-facade.*`、`Evaluation 契约由本工程自己的` | `facade/api`、`application/manage/course`、`docker build -t` |
-| service-open | `MyBatis-Plus`、`Proto`、`Springdoc`、四个 `organization-facade.*` | — | — |
+| service | 分支三项、`` `main` ``、`Outbound evaluation events are enqueued through TransactionalOutbox`、`Organization Facade client is an unused infrastructure foundation`、`The Evaluation contract is published by this project itself`、`organization-facade.group-id` / `.artifact-id` / `.version` / `.package`、`domain/exam/entities`、`application/course/manage`、`infrastructure/exam/dao`、`infrastructure/exam/service/impl`、`adapter/exam/mq`、MP 七项、`service-only`、交付六项 | MP 七项、四个 `organization-facade.*`、`Evaluation 契约由本工程自己的` | `facade/api`、`application/manage/course`、`docker build -t` |
 | web | `MyBatis-Plus`、`tenant_id`、`Long`、`clean verify`、`The Organization contract is published by this project itself`、四个 `evaluation-facade.*` | `MyBatis-Plus`、四个 `evaluation-facade.*` | `Spring Data JPA`、`UUIDv7` |
-| web-open | `Springdoc`、`MyBatis-Plus`、`Gateway`、`tenant_id`、`Long`、`db/egon-mp`、四个 `evaluation-facade.*` | `MyBatis-Plus` | `spring-boot-starter-data-jpa`、`UUIDv7` |
 | agent | `Deep Research`、`POST /api/v1/deep-research/runs`、`clean verify`、`POST /api/v1/knowledge-bases/{knowledgeBaseId}/chat`、`PostgreSQL`、`CREATE EXTENSION vector` | `Deep Research`、`POST /api/v1/knowledge-bases/{knowledgeBaseId}/chat`、`PostgreSQL`、`CREATE EXTENSION vector` | `no database` |
 
 注意第 1 节骨架里的 `Domain-First Structure` 与 `Primary Workflows` 两个标题本身就是 light 的冻结子串，不能改名。
@@ -76,8 +68,7 @@ grep -n 'README' definitions/stellar-enclosure-archetype-<family>/src/test/resou
 | 文件 | 断言 |
 |---|---|
 | `deploy/container/README.md`（light、service） | 空白归一化后包含 `One Portable Dockerfile`、`Docker`、`Podman`、`nerdctl`、`Rootless And Rootful`、`Development Compose`、`Production Compose`、`Persistent Data`、`Jenkins`、`does not provide high availability` |
-| `db/manual/postgresql/README.md`（light-open、service-open、web-open） | 文件必须存在；web-open 的版本还必须包含 `003__migrate` 与 `004__migrate` |
-| `definitions/stellar-enclosure-archetype-web/architecture-docs/architecture.md`、`web-open` 同名文件 | 包含 `EgonColaMapper`、`EgonModel`、`tenant_id`；不得包含 `JpaRepository`、`UuidV7` |
+| `definitions/stellar-enclosure-archetype-web/architecture-docs/architecture.md` | 包含 `EgonColaMapper`、`EgonModel`、`tenant_id`；不得包含 `JpaRepository`、`UuidV7` |
 | `definitions/stellar-enclosure-archetype-agent/architecture-docs/` | 至少一份文档包含 `Deep Research` |
 
 ## 4. 生成机制要点

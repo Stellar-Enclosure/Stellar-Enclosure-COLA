@@ -1,10 +1,12 @@
 # User-mandated Java Rules and Execution Gates
 
-Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
+Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
 
-This reference is normative before coding, during every Step, before every Step commit, and during the final audit. The source block is preserved byte-for-byte. A successful test suite cannot waive a literal rule.
+Apply the effective rules during implementation and verification. The source block is preserved byte-for-byte for traceability.
 
-## Effective normative source
+## Historical numbered source
+
+Apply the effective rules in `references/egon-java-cqe-contract.md` before the historical numbered source below. Keep rule IDs for design and audit evidence. Rules 2, 3, 4, 6 and 9 follow the effective contract where wording differs.
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -23,7 +25,7 @@ Literal spellings stay unchanged. During execution, `@qualify` means Spring `@Qu
 
 ## Handling compliance failures
 
-Apply the exact source to every candidate. If current code, compiler behavior, framework requirements, dependencies, or Step scope prevent literal compliance, record the exact path, symbol, compiler or dependency evidence. Keep the Step `In Progress` while a compliant fix is available and use the skill's intent-preserving revision procedure where needed. Apply its blocker criteria if compliance remains unattainable. Completing a Step requires passing all applicable Literal Rule checks.
+Apply the effective rules to every candidate. If current code, compiler behavior, framework requirements, dependencies, or Step scope prevent literal compliance, record the exact path, symbol, compiler or dependency evidence. Keep the Step `In Progress` while a compliant fix is available and use the skill's intent-preserving revision procedure where needed. Apply its blocker criteria if compliance remains unattainable. Completing a Step requires passing all applicable Literal Rule checks.
 
 At Step lock, create the ten-row Literal Rule Gate from `references/step-gate-checklist.md`. Refresh it after the final diff. All applicable rows must PASS; N/A needs positive scope evidence.
 
@@ -35,20 +37,14 @@ Reject new/touched ambiguous `Data`, `Info`, `Param`, `Bean`, or suffixless carr
 
 Archetype and code-gen use the same naming contract: protocol-only inputs use `*DTO`, read/write intents use `*Query`/`*Command`, and application/protocol outputs keep `*Result`/`*PageResult` (presentation output keeps `*VO`). Do not introduce project-owned `*Request`/`*Response` carriers or duplicate a type just for a suffix. Preserve framework/third-party contracts, generated protocol types (including Protobuf messages) and unrelated existing APIs. Generated Java paths must match their declared package and public type; compilation, template hashes and `CLEAN` do not prove that contract.
 
-## Rule 2 — validate each affected layer handoff
+## Rule 2 — validate each input contract once
 
-Repository → DAO is a database-shape boundary only. Validate PO/DAO inputs against CREATE table nullability (`NOT NULL` → `@NotNull`), length, numeric bounds and declared enum values with Jakarta annotations, `@Valid`, `@Validated` and existing Insert(Create)/Update/Delete/Query/Persisted groups. Do not repeat domain/stateful business checks in DAO or rely on `ValidationUtils` as the rule source; the MP mapper interceptor directly invokes Jakarta Validator after fill for inherited CRUD. Unsupported CHECK and later ALTER effects require an agent-owned decision.
-
-Do not stop at Controller validation. Inspect and test each affected external -> Controller/Adapter, Controller/Adapter -> Service/Application, Service/Application -> Domain Service/Component, Service/Application -> DAO/Repository/Gateway, and Event/Job/internal re-entry handoff.
-
-Verify actual Jakarta annotations, `@Valid`, `@Validated`, selected Validation Group, `ValidationUtils` invocation when proxy validation is absent, normalization order, error mapping, and positive/negative tests. Reused objects must use scenario groups at every applicable call site.
-
-Telephone input must use the approved libphonenumber path with region, E.164 normalization, validity, errors, and tests. Use planned custom constraint annotations/extensions; reject duplicate telephone parsing.
+Identify the Controller, Facade, Consumer, Job or shared Application use-case entry that owns each external input. Record the Jakarta constraints, cascade and groups, normalization, error mapping and focused success/failure tests there. Internal calls trust that contract. For an entry without proxy validation, invoke the shared validator once. Domain state invariants and persistence shape checks remain separate responsibilities. Telephone input uses the existing libphonenumber path where applicable.
 
 ## Rule 3 — inspect exact model and Converter code
 
-- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Only immutable value objects may use `record`; see `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
-- An immutable value object may use `record` without mutable class annotations; a small field count does not establish value-object semantics.
+- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Immutable value objects and carriers can use `record`. Preserve existing immutable DTO/Command/Query/Result records. See `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
+- Use `class` for Domain entities and objects with mutable collections or in-place operations. A `record` requires immutable value semantics.
 
 
 Compile to prove the complete Lombok combination. Resolve duplicate constructors or framework conflicts with a compliant design and apply the blocker criteria if no compliant resolution is available.
@@ -62,7 +58,7 @@ For each touched Service/ServiceImpl/Component/Domain Service/Application Servic
 - require `@Slf4j` and safe useful logs;
 - require an explicit stable Spring Bean name when managed;
 - require final dependency fields and Lombok `@RequiredArgsConstructor`;
-- require `@Qualifier("exactBeanName")` on every injected field, even with one implementation;
+- use `@Qualifier("exactBeanName")` to disambiguate or deliberately pin a Bean;
 - reject field `@Autowired` and handwritten injection constructors;
 - inspect `lombok.config` Qualifier copy configuration and compile/wiring evidence.
 
@@ -78,11 +74,9 @@ Inspect every touched external DTO/VO/Result/Command/Query/Event. Confirm necess
 
 When any configuration key changes, inspect the base file and every environment file after the diff. Compare normalized key paths and require identical structure/core key sets; only values may differ. Verify `@ConfigurationProperties`, defaults, validation, metadata, and tests where applicable. A one-profile-only change fails.
 
-## Rule 9 — complex business logic must use an appropriate pattern
+## Rule 9 — justify patterns and interfaces
 
-Reconfirm each touched flow's Simple/Complex classification. A Complex flow must implement the pattern required by the effective Spec or an established pattern the executor selects under the skill's revision rule. Record why it fits and verify participants, selection, wiring, orchestration, failure handling, and tests.
-
-Reject long `if/else`, `switch`, type/string/reflection dispatch, or direct orchestration replacing the required pattern. Simple logic remains direct.
+Use a pattern or interface where the affected behavior has a real variation, substitutable boundary or state transition that it simplifies. Describe ownership, selection, failures and tests when the pattern is used. Keep straightforward flows direct.
 
 ## Rule 10 — reject java.util date/time
 
@@ -106,8 +100,8 @@ Use original order `1, 2, 3, 4, 5, 6, 7, 9, 10, 11`. No merged row, missing evid
 ## Constructor injection amendment (2026-10-13)
 
 For Spring dependency-injection constructors, explicitly declare `@Autowired` even when there is only one
-constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`;
-retain stable Bean names and every `@Qualifier`, including its propagation to generated constructor parameters.
+constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`.
+Retain stable Bean names. Use `@Qualifier` only for ambiguity or deliberate locking and verify its propagation when used.
 With multiple constructors, annotate only the intended DI constructor. Field injection remains forbidden.
 This rule does not apply to DTO/PO/exception/Domain value construction or `@ConfigurationProperties` constructor
 binding; `@Autowired` on a binding constructor changes its semantics. Verify the emitted constructor annotation

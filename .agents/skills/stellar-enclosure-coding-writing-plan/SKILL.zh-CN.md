@@ -15,7 +15,7 @@ description: 当编码任务已有明确且经过审核或接受的 Spec，需�
 
 生成项目的业务工作必须消费有效 Spec §2.5 的样例清单。每个 `EXAMPLE-*` 和清理 `REQ-*` 映射到准确路径、注册/资源/测试及有序 Step，在首个真实业务功能验收前完成。覆盖目标项目全部未使用样例域，不限该功能文件；清单缺失先补 Spec，禁止“参考保留”和未定期的最终清理。保留有证据的真实业务/基础设施及不可变的已应用 SQL 历史。
 
-## Java / CQE effective contract (2026-09-22)
+## Java / CQE effective contract (2026-12-01)
 
 Read `references/egon-java-cqe-contract.md` after resource preflight for every Java task. Apply its POJO, enum, component/MP reuse, validation, soft-delete uniqueness, CQE delivery and source-grounded DDD checks in design, planning and final review. This is the latest user-directed contract; ordinary three-layer structure stays unchanged.
 
@@ -57,9 +57,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 
 `<skill-root>` 只是记号，不是可直接执行的 shell 文本；运行命令前必须替换成解析得到的绝对目录。本 skill 的所有内置路径都以该目录为基准，因此必须以 `references/`、`assets/` 或 `scripts/` 开头；不得把裸文件名相对于仓库根目录或当前打开的 reference 文件解析。预检报告资源缺失、越界、歧义或本地 Markdown 链接失效时，必须在规划前停止，向用户报告准确诊断，并修复或重新安装 skill。不得带着不完整 skill 继续，也不得静默虚构替代资源。
 
-## 用户强制 Java 规则——逐字规范源
+## Java 规则历史原文
 
-以下规则逐字保留，是强制约束，必须转换为有序文件、变更说明、检查和逐 Step 提交，不能缩成普通编码提示。不可弱化的 Plan 执行细则见 `references/user-mandated-java-rules.zh-CN.md`。
+以 `references/egon-java-cqe-contract.md` 为生效规则。下列历史编号与原文用于追溯，设计及审计继续使用编号。第 2、3、4、6、9 条与生效规则冲突时按生效规则执行。
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -96,9 +96,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 16. 必须完整读取 `references/file-by-file-planning.zh-CN.md`。每个 Step 都要写基线/结束状态、Test-first 适用性、准确文件顺序、验证工作目录、Commit Paths 和一个语义结果。每个文件都要写当前仓库证据、依赖/消费者、输入输出/状态映射、错误/边界行为、所需变更的文字说明、验证贡献和 After-file 状态。
 17. 规划文件前执行 Spec 简洁性与实施必要性审核。不能把无依据 API、参数 Preflight、类、分层、表、缓存、Job、依赖或页面静默编译成实施步骤。如果直接/复用方案满足同一需求，或 Spec 缺少必要性决策，必须带证据和准确 Spec 章节返回 `REVISE`/`BLOCKED`；不能在 Plan 内重新设计。
 18. 每个 Java Plan 必须完整读取 `references/user-mandated-java-rules.zh-CN.md` 和 `references/java-spring-egon-coding-standards.zh-CN.md`。分配文件前，根据当前 Tree 和已选 Archetype 证明且只证明一种允许架构，并建立覆盖 Spring、Spring Boot Starter、Egon-COLA Component/公共基础设施和模块内候选的复用账本。没有已证明能力缺口与获批影响时不能规划新依赖或自研替代。
-19. 每个 Step 都必须列出适用阻断型 `MC-*`，每个受影响 Java 文件写明规范影响。变更说明和验证必须把语义命名、每个层间交接的 Validation/Group/规范化、不可变值对象 record 与普通 class 的 Lombok 分类、MapStruct/MapStructPlus 与双向转换的 `BaseConverter` 或不可逆投影的 `BaseForwardConverter`、Bean 名/注入/Qualifier 传播、`@Slf4j`、工具、Jackson、`java.time`、配置一致性和每个 Complex Flow 的强制获批模式落实为可执行内容。
+19. 每个 Step 都必须列出适用阻断型 `MC-*`，每个受影响 Java 文件写明规范影响。变更说明和验证必须把语义命名、选定入口的单次 Validation/Group/规范化、不可变值对象 record 与普通 class 的 Lombok 分类、MapStruct/MapStructPlus 与双向转换的 `BaseConverter` 或不可逆投影的 `BaseForwardConverter`、Bean 名/注入/Qualifier 传播、`@Slf4j`、工具、Jackson、`java.time`、配置一致性和实际变化点需要的获批模式落实为可执行内容。
 20. 第 12 章逐项完成全部 Manual Check。适用行必须有具体仓库/Plan 证据且为 `PASS`，不适用行必须有证据地 `N/A`。缺失 ID/证据、`FAIL`、`BLOCKED`、`UNKNOWN` 或未关闭例外都禁止 PASS。
-21. 必须逐字执行 `references/user-mandated-java-rules.zh-CN.md`。第 4 章按原编号 `1、2、3、4、5、6、7、9、10、11` 保留十个独立行；每个 Step 写 `Literal Rules:`，每个受影响文件写 `Literal rule enforcement:`。禁止把强制措辞改成“优先/考虑/兼容时”。冲突必须返回 Spec/用户并阻断 PASS。
+21. 按生效 Java/CQE 规范执行 `references/user-mandated-java-rules.zh-CN.md` 的编号检查。第 4 章按原编号 `1、2、3、4、5、6、7、9、10、11` 保留十个独立行；每个 Step 写 `Literal Rules:`，每个受影响文件写 `Literal rule enforcement:`。禁止把强制措辞改成“优先/考虑/兼容时”。冲突必须返回 Spec/用户并阻断 PASS。
 22. 现有仓库命令无法覆盖的门禁需要临时验收 harness。其创建必须规划在仓库 `scripts/work/` 下，命名为 `<plan-id>-<verb>.sh`——禁止写入 `scripts/` 顶层，那里只放长期工具——并在最后一个 Step 明确处置：升格进仓库长期检查集、并入它实际守护的子系统，或删除。`scripts/work/` 中留有未判定 harness 的 Plan 不能标为 `Ready`。
 
 ## 目标 Spec 与有效设计解析
@@ -241,7 +241,7 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 | 未发现 Spring/Egon/模块复用就新增 Helper/依赖 | 完成复用账本并证明能力缺口，否则移除新增项 |
 | Java 变更说明遗漏 Validation Group、转换、Bean 名/Qualifier、时间/JSON/配置语义或适用注解 | 补充准确且符合仓库惯例的实施与验证结果 |
 | 用摘要或“最佳实践”段落替代用户编号规则 | 恢复逐字区块，把每个原始规则映射到文件、变更说明、验证和 Step |
-| 只规划 Controller 校验 | 增加每个受影响层间交接、Group/调用/错误和测试 |
+| 独立入口绕过校验，或同一输入被多个层重复校验 | 选定单一校验入口，覆盖相应分组、调用、错误和测试 |
 | 缩减 class 的 Lombok 基线或绕过适用的 Egon 转换契约 | 阻断并返回 Spec/用户，不能规划静默例外 |
 | 把 Complex 业务变化保留为直接分支 | 增加有效 Spec 已选模式的参与者、接线、编排和测试 |
 | Manual Check 缺失、失败或未知仍标记 PASS | 用证据关闭全部阻断，否则使用 `BLOCKED`/`REVISE` |
@@ -256,7 +256,7 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 ## 构造器注入补充规则（2026-10-13）
 
 Spring 依赖注入构造器即使只有一个，也统一显式声明 `@Autowired`。保留 final 依赖字段，采用
-`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；具名 Bean、每个 `@Qualifier` 和构造参数复制配置保持。
+`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；保留稳定 Bean 名。需要消歧或明确绑定时，使用 `@Qualifier` 并验证其传播到构造参数。
 多个构造器时，仅标注实际用于依赖注入的构造器。字段注入仍禁止。
 DTO、PO、异常、纯 Domain 值对象构造和 `@ConfigurationProperties` 构造绑定不适用本规则；给绑定构造器
 添加 `@Autowired` 会改变绑定语义。验证实际生成构造器的注解和参数 Qualifier，不能只检查 Lombok 文本。

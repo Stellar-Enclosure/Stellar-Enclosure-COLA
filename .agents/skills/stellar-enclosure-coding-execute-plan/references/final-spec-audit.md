@@ -79,7 +79,7 @@ First read `references/user-mandated-java-rules.md` and execute this literal-rul
 | Literal rule | Applicability | Status | Final diff/path/symbol evidence | Final test/static evidence | Finding | Required action/exception |
 | --- | --- | --- | --- | --- | --- | --- |
 | Rule 1 | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<type inventory>` | `<compile/name search>` | `<result>` | `None / action and owner` |
-| Rule 2 | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<all layer handoffs>` | `<validation/group tests>` | `<result>` | `None / action and owner` |
+| Rule 2 | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<owning input entries>` | `<validation/group tests>` | `<result>` | `None / action and owner` |
 | Rule 3 | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<models/converters>` | `<compile/mapping tests>` | `<result>` | `None / action and owner` |
 | Rule 4 | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<business Beans/logging/injection>` | `<compile/wiring/review>` | `<result>` | `None / action and owner` |
 | Rule 5 | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<imports/dependencies/helpers>` | `<allowlist search>` | `<result>` | `None / action and owner` |
@@ -106,7 +106,7 @@ All applicable literal rules and Rule 11 must PASS before final PASS. Then read 
 | `MC-JSON-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<JSON imports/contracts/tests>` | `<JSON result>` | `<None or action/owner>` |
 | `MC-TIME-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<time types/boundaries/tests>` | `<time result>` | `<None or action/owner>` |
 | `MC-CONFIG-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<all profile key comparisons>` | `<configuration result>` | `<None or action/owner>` |
-| `MC-PATTERN-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<flow classification/pattern participant inspection>` | `<mandatory Complex pattern / Simple direct result>` | `<None or action/owner>` |
+| `MC-PATTERN-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<flow classification/pattern participant inspection>` | `<pattern or direct-flow evidence>` | `<None or action/owner>` |
 | `MC-SCOPE-001` | `Applicable` | `PASS / FAIL / BLOCKED` | `<commit scopes/final diff/non-goals>` | `<scope result>` | `<None or action/owner>` |
 | `MC-TEST-001` | `Applicable` | `PASS / FAIL / BLOCKED` | `<commands/output/static checks>` | `<proof result>` | `<None or action/owner>` |
 | `MC-BLOCKER-001` | `Applicable` | `PASS / FAIL / BLOCKED` | `<all rows/requirements/open risks>` | `<closure result>` | `<None or exact unresolved action/owner>` |

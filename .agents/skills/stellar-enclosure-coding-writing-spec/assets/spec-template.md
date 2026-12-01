@@ -188,7 +188,7 @@ Read `references/java-spring-egon-coding-standards.md`. Select exactly one allow
 
 | Architecture profile | Archetype/template or base package | Exact evidence and verifier | Existing deviations | Design action |
 | --- | --- | --- | --- | --- |
-| Traditional Three-Layer / Egon-COLA Light / Service / Web / Open variant | `<template path or base package>` | `<POM/tree/ArchUnit/generated verifier/DEC-*>` | `<None or exact deviations>` | `<preserve profile / block and ask user>` |
+| Traditional Three-Layer / Egon-COLA Light / Service / Web | `<template path or base package>` | `<POM/tree/ArchUnit/generated verifier/DEC-*>` | `<None or exact deviations>` | `<preserve profile / block and ask user>` |
 
 Record the reuse/capability ledger before proposing a dependency or custom implementation:
 
@@ -203,13 +203,13 @@ Read `references/user-mandated-java-rules.md`. Keep one independent row for ever
 | Literal rule | Affected? | Repository evidence | Exact design decision | Files/types/interfaces | Validation/test evidence | Status/blocker |
 | --- | --- | --- | --- | --- | --- | --- |
 | Rule 1 | Yes / No | `<all new/changed Java types and nearby conventions>` | `<mandatory semantic suffix decisions>` | `<exact paths/types>` | `<naming inventory/static review>` | PASS / N/A / BLOCKED |
-| Rule 2 | Yes / No | `<every affected layer handoff>` | `<constraints/groups/ValidationUtils/libphonenumber>` | `<boundary types/methods>` | `<positive/negative/group tests>` | PASS / N/A / BLOCKED |
+| Rule 2 | Yes / No | `<every owning input entry>` | `<constraints/groups/ValidationUtils/libphonenumber>` | `<boundary types/methods>` | `<positive/negative/group tests>` | PASS / N/A / BLOCKED |
 | Rule 3 | Yes / No | `<affected data objects and Egon converter contracts>` | `<value-object record/class Lombok baseline/MapStruct>` | `<models/converters>` | `<constructor/mapping tests>` | PASS / N/A / BLOCKED |
 | Rule 4 | Yes / No | `<business classes/Beans/lombok.config>` | `<@Slf4j/named Bean/@RequiredArgsConstructor(onConstructor_ = @Autowired)/@Qualifier>` | `<business classes/config>` | `<wiring/logging tests or static gate>` | PASS / N/A / BLOCKED |
 | Rule 5 | Yes / No | `<imports/dependencies/existing helpers>` | `<closed utility allowlist>` | `<affected utility call sites>` | `<dependency/import search>` | PASS / N/A / BLOCKED |
 | Rule 6 | Yes / No | `<external JSON contracts>` | `<Jackson annotations/default proof>` | `<DTO/VO/Result/etc.>` | `<serialization/compatibility tests>` | PASS / N/A / BLOCKED |
 | Rule 7 | Yes / No | `<all environment profiles>` | `<identical key structure; values may differ>` | `<profile files/properties class>` | `<key-parity/config binding tests>` | PASS / N/A / BLOCKED |
-| Rule 9 | Yes / No | `<business-complexity classification>` | `<mandatory pattern for Complex logic>` | `<participants/files>` | `<variation/branch/pattern tests>` | PASS / N/A / BLOCKED |
+| Rule 9 | Yes / No | `<business-complexity classification>` | `<pattern for an evidenced variation>` | `<participants/files>` | `<variation/branch/pattern tests>` | PASS / N/A / BLOCKED |
 | Rule 10 | Yes / No | `<all affected time fields/APIs>` | `<§6.3 semantic/UTC/business/display/compatibility decisions>` | `<exact paths/fields>` | `<time/serialization/persistence tests>` | PASS / N/A / BLOCKED |
 | Rule 11 | Yes / No | `<current tree/archetype/verifier>` | `<traditional or exact Archetype only>` | `<target package/file tree>` | `<architecture verifier/static gate>` | PASS / N/A / BLOCKED |
 
@@ -642,7 +642,7 @@ Do not introduce Aggregate, Domain Service, Repository Port, or DDD Value Object
 | --- | --- | --- | --- | --- | --- | --- |
 | `<Type>` | `<representation>` | `<immutable value-object record compact constructor / complete class Lombok baseline>` | `<Jakarta constraints and groups>` | `<named boundary/helper/library>` | `<reason or blocking constructor conflict>` | `TEST-001` |
 
-Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Only immutable value objects may use `record`; see `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
+Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Immutable value objects and carriers can use `record`. Preserve existing immutable DTO/Command/Query/Result records. See `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
 
 ### 10.4 Object flow and mapping relationships
 
@@ -912,7 +912,7 @@ Read `references/user-mandated-java-rules.md` and `references/java-spring-egon-c
 | `MC-JSON-001` | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<contract/Jackson/OpenAPI/GraphQL wire evidence>` | `<JSON/schema result>` | `None / action` |
 | `MC-TIME-001` | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<time fields/mapping evidence>` | `<UTC/semantic/business/display boundary result>` | `None / action` |
 | `MC-CONFIG-001` | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<all-profile key comparison, including docs/GraphQL exposure when affected>` | `<configuration parity result>` | `None / action` |
-| `MC-PATTERN-001` | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<complexity classification/pattern evidence>` | `<mandatory Complex pattern or Simple direct result>` | `None / action` |
+| `MC-PATTERN-001` | Applicable / Not applicable | PASS / N/A / FAIL / BLOCKED | `<complexity classification/pattern evidence>` | `<pattern or direct-flow evidence>` | `None / action` |
 | `MC-SCOPE-001` | Applicable | PASS / FAIL / BLOCKED | `<change surface and touched-code evidence>` | `<scope compliance>` | `None / action` |
 | `MC-TEST-001` | Applicable | PASS / FAIL / BLOCKED | `<test design and gates, including generated OpenAPI/GraphQL schema/operation checks when affected>` | `<standards proof>` | `None / action` |
 | `MC-BLOCKER-001` | Applicable | PASS / FAIL / BLOCKED | `<all blocker/manual/API-GATE rows>` | `<no unresolved item>` | `None / action` |

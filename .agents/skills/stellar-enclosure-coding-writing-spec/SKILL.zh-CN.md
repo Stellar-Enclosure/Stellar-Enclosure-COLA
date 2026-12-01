@@ -15,7 +15,7 @@ description: 当编码任务在实施 Plan 前需要基于仓库编写 RFC 风�
 
 生成项目开始真实业务工作前，读取 `references/archetype-example-cleanup.md`，检查整个目标项目的全部模块。在 §2.5 记录来源/扫描证据并逐项处理全部未使用样例；只清理当前功能涉及的样例不够。已有项目有遗留、或缺创建历史时也适用。保留有证据的真实业务、必要基础设施和已应用 SQL 历史。Spec 只设计删除/替换，实施按获批清单执行。
 
-## Java / CQE effective contract (2026-09-22)
+## Java / CQE effective contract (2026-12-01)
 
 Read `references/egon-java-cqe-contract.md` after resource preflight for every Java task. Apply its POJO, enum, component/MP reuse, validation, soft-delete uniqueness, CQE delivery and source-grounded DDD checks in design, planning and final review. This is the latest user-directed contract; ordinary three-layer structure stays unchanged.
 
@@ -58,9 +58,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 
 `<skill-root>` 只是记号，不是可直接执行的 shell 文本；运行命令前必须替换成解析得到的绝对目录。本 skill 的所有内置路径都以该目录为基准，因此必须以 `references/`、`assets/` 或 `scripts/` 开头；不得把裸文件名相对于仓库根目录或当前打开的 reference 文件解析。预检报告资源缺失、越界、歧义或本地 Markdown 链接失效时，必须在起草前停止，向用户报告准确诊断，并修复或重新安装 skill。不得带着不完整 skill 继续，也不得静默虚构替代资源。
 
-## 用户强制 Java 规则——逐字规范源
+## Java 规则历史原文
 
-以下规则按用户原文逐字保留。它们是强制规范，不是摘要，也不是可选建议。阶段性、不可弱化的执行细则见 `references/user-mandated-java-rules.zh-CN.md`。
+以 `references/egon-java-cqe-contract.md` 为生效规则。下列历史编号与原文用于追溯，设计及审计继续使用编号。第 2、3、4、6、9 条与生效规则冲突时按生效规则执行。
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -93,7 +93,7 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 12. 交付前必须对照原始用户需求和当前仓库复核。内部缺陷自行修复，只把仍未解决的重大决策交给用户。
 13. Java 对象必须按真实边界和生命周期职责分类，遵循 `references/pojo-modeling.zh-CN.md` 和 `references/java-spring-egon-coding-standards.zh-CN.md`。新增或实质修改载体使用 PO、BO、DTO、VO、Query、Command、Event、Result、PageQuery、PageResult 等明确后缀；DAO 表示访问组件。不得默认创建平行类，禁止新增含糊的 `Data`、`Info`、`Param`、`Bean` 载体名。
 14. 防止类爆炸。每个独立对象和 Mapper 都必须有具体语义依据。PO/ORM Entity 只有在仓库惯例和生命周期依据充分时才能继承；具体业务 Service 默认采用组合与委托，不采用继承。
-15. Java 分包设计前必须把当前项目准确分类为一种允许形态：`references/three-layer-architecture.zh-CN.md` 定义的传统结构，或准确选中的 `source-projects/stellar-enclosure-source-{light,service,web}` 脚手架契约（包括明确选中的 Open 变体）。保持该形态及其 Verifier/依赖方向，禁止发明、混搭或重命名层/模块。项目不符合任一形态或证据冲突时，必须作为重大阻断询问用户。本 skill 不创建项目。新业务模块先由 `stellar-enclosure-coding-create-new-module` 从唯一的非 open archetype（`light`、`service`、`web` 或 `agent`）生成。新模块不得选择 `-open` 坐标，也不得复制 `source-projects`。已有 open 或传统三层保持现状。生成器仍不覆盖 open、agent 和传统三层，这些形态不能成为手写 native 目录产物的理由。
+15. Java 分包设计前，根据证据选择 `references/three-layer-architecture.zh-CN.md` 定义的传统结构，或 Light、Service、Web 的现有源码模板。遵循对应包树、Verifier 和依赖方向。新项目用 `stellar-enclosure-coding-create-new-module` 选择一个已支持的坐标。CRUD 生成器支持 Light、Service、Web。
 16. 必须使用 `references/complex-scenario-analysis.zh-CN.md` 把 Spec 分类为 `Simple` 或 `Complex`。Complex Spec 在选择架构前必须完成证据图谱、场景矩阵、所有权/一致性分析、质量约束和“证据到决策”结论链；Simple Spec 不得为了形式套用重型分析。
 17. 第 7 章必须分为系统架构设计、概要设计和详细设计，但只描述受影响协作和证明边界所需的上下文。Complex Spec 必须包含架构 Mermaid Flowchart、独立的关键业务/控制 Flowchart，以及覆盖主要参与者/重要失败的 Mermaid 泳道图/Sequence Diagram；聚焦 Simple Spec 不得增加装饰性的全系统图。
 18. HTTP/RPC/事件/Job/内部 Service 契约为 `Affected` 时才读取 `references/interface-contract-design.zh-CN.md`。外部 REST 或 GraphQL API 为 `Affected` 时，还必须完整读取 `references/api-rest-cqe-graphql-openapi.zh-CN.md`。一个原子 REST Method + URL、GraphQL Root Field Operation Contract 或其他协议操作分配一个接口 ID，禁止合并 CRUD 接口族，也禁止只把 `/graphql` 当成 Operation。清单和完整详情只覆盖发生变化的契约。每个外部 API 必须分类 REST/GraphQL 风格与 Query/Command/Subscription 角色，设计 OpenAPI 3 或 GraphQL Schema 文档，并关闭全部 `API-GATE-*`。已有接口只是 `Context-only` 或 `Unchanged` 时，只引用准确当前符号/路由和保持不变量，不复写完整入参/出参、注解或 SDL。
@@ -310,7 +310,7 @@ Complex Spec 必须显式执行四轮工作，并把分析结果保留在 Spec �
 | 对已有但不变的层写 `N/A` | 使用 `Unchanged`，写准确证据、保持不变量、停止原因和聚焦验证 |
 | 删除不适用章节 | 保留章节并写有证据的 `N/A`；不能混淆 `Not applicable` 与 `Unchanged` |
 | 编写实施顺序或代码 | 停在设计阶段；审核后使用 `stellar-enclosure-coding-writing-plan` |
-| 手写初始 CREATE 的 PO/DAO/XML/Repository 模板，或手写模块树 | native light/web/service 的初始 CREATE 目录文件标为生成器所有；后续 ALTER 由 agent 修改。新项目用 `stellar-enclosure-coding-create-new-module` 从一个非 open archetype 生成 |
+| 手写初始 CREATE 的 PO/DAO/XML/Repository 模板，或手写模块树 | native light/web/service 的初始 CREATE 目录文件标为生成器所有；后续 ALTER 由 agent 修改。新项目用 `stellar-enclosure-coding-create-new-module` 从一个受支持的 archetype 生成 |
 
 ## Skill 维护
 
@@ -326,7 +326,7 @@ Complex Spec 必须显式执行四轮工作，并把分析结果保留在 Spec �
 ## 构造器注入补充规则（2026-10-13）
 
 Spring 依赖注入构造器即使只有一个，也统一显式声明 `@Autowired`。保留 final 依赖字段，采用
-`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；具名 Bean、每个 `@Qualifier` 和构造参数复制配置保持。
+`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；保留稳定 Bean 名。需要消歧或明确绑定时，使用 `@Qualifier` 并验证其传播到构造参数。
 多个构造器时，仅标注实际用于依赖注入的构造器。字段注入仍禁止。
 DTO、PO、异常、纯 Domain 值对象构造和 `@ConfigurationProperties` 构造绑定不适用本规则；给绑定构造器
 添加 `@Autowired` 会改变绑定语义。验证实际生成构造器的注解和参数 Qualifier，不能只检查 Lombok 文本。

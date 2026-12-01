@@ -6,17 +6,17 @@ Application architecture templates, Maven archetypes and coding workflow skills 
 
 | 能力 | 当前实现与入口 |
 |---|---|
-| 轻量业务工程 | `light`、`light-open` 为单 Maven 模块，按业务域组织包，适合不需要拆分部署模块的应用。 |
-| 服务工程 | `service`、`service-open` 提供七模块工程，包含独立 Facade 合同和 RPC/MQ 适配；不承担业务 HTTP Controller。 |
-| Web 工程 | `web`、`web-open` 提供七模块工程，包含 HTTP/GraphQL/RPC/MQ 入口与跨服务调用示例。 |
+| 轻量业务工程 | `light` 为单 Maven 模块，按业务域组织包，适合不需要拆分部署模块的应用。 |
+| 服务工程 | `service` 提供七模块工程，包含独立 Facade 合同和 RPC/MQ 适配；不承担业务 HTTP Controller。 |
+| Web 工程 | `web` 提供七模块工程，包含 HTTP/GraphQL/RPC/MQ 入口与跨服务调用示例。 |
 | Agent 工程 | `agent` 提供六模块工程，包含 Deep Research SSE、Knowledge API、Agent Flow、RAG 和 Outbox 集成。 |
 | React 管理端工程 | `react-admin` 提供 React/Vite 项目，复用共享布局、身份和权限 SDK，支持 codegen 生成业务页面。 |
-| Archetype 生产 | 从正常源工程与打包定义生成七族 Java 和一族 React archetype，支持确定性检查、边界检查与生成工程的 Groovy verifier。 |
+| Archetype 生产 | 从正常源工程与打包定义生成四个 Java archetype 和一个 React archetype，支持确定性检查、边界检查与生成工程的 Groovy verifier。 |
 | 编码工作流 | `.agents/skills/stellar-enclosure-coding-*` 提供建模块、需求规格、实施计划和执行计划四个技能；Spec/Plan/Execute 内置离线 CRUD codegen 启动脚本。 |
 
-Native 与 Open 是已有集成边界不同的工程族，具体协议和依赖以所选源工程为准。模板与组件库分别维护：本仓库拥有源工程、打包规则和技能，实际通用运行时能力来自 [Components](https://github.com/Stellar-Enclosure/Stellar-Enclosure-Components) 及各平台 Starter。生成成功只证明模板打包与检查结果；现有实现与目标编码规范的差异见[架构总览](docs/architecture-overview.md)和[编码规范](docs/coding-standard.md)。
+各 Java 模板的协议和依赖以所选源工程为准。模板与组件库分别维护：本仓库拥有源工程、打包规则和技能，实际通用运行时能力来自 [Components](https://github.com/Stellar-Enclosure/Stellar-Enclosure-Components) 及各平台 Starter。生成成功只证明模板打包与检查结果；现有实现与目标编码规范的差异见[架构总览](docs/architecture-overview.md)和[编码规范](docs/coding-standard.md)。
 
-Components 中独立维护的 code generator 支持 native Light、Web 和 Service 的 CQERS 执行器、按命令映射或委托业务端口的入站事件；独立事件可不依赖 DDL。生成领域端口和 HTTP 入口时须显式提供业务方法、权限及字段资源契约；Agent 和 Open 工程仍不在其生成范围内。旧版生成文件的迁移须保留所有权与冲突保护。详情见 [CQERS 架构](docs/cqers-architecture.md#兼容与验证)。
+Components 中独立维护的 code generator 支持 native Light、Web 和 Service 的 CQERS 执行器、按命令映射或委托业务端口的入站事件；独立事件可不依赖 DDL。生成领域端口和 HTTP 入口时须显式提供业务方法、权限及字段资源契约；Agent 工程不在其生成范围内。旧版生成文件的迁移须保留所有权与冲突保护。详情见 [CQERS 架构](docs/cqers-architecture.md#兼容与验证)。
 
 ## COLA 架构
 
@@ -26,7 +26,7 @@ Components 中独立维护的 code generator 支持 native Light、Web 和 Servi
 
 ### 模块依赖图
 
-以下以 `service`、`service-open`、`web` 和 `web-open` 为例，箭头表示 **Maven 模块直接依赖的方向**；图中不包含外部组件或对端 Facade：
+以下以 `service` 和 `web` 为例，箭头表示 **Maven 模块直接依赖的方向**；图中不包含外部组件或对端 Facade：
 
 ```mermaid
 flowchart TD
@@ -37,12 +37,11 @@ flowchart TD
     Application --> Domain["domain<br/>模型、规则与业务端口"]
     Infrastructure --> Domain
     Domain --> Common["common<br/>共享基础类型"]
-    Infrastructure -.->|仅 service-open / web-open| Facade
 ```
 
-- `light`、`light-open` 是单 Maven 模块：上述职责体现为同一工程内的包，启动包名为 `start`，`facade` 也是包而不是独立模块。
+- `light` 是单 Maven 模块：上述职责体现为同一工程内的包，启动包名为 `start`，`facade` 也是包而不是独立模块。
 - `agent` 是六模块：`common`、`domain`、`application`、`infrastructure`、`adapter`、`starter`，没有独立 `facade` 模块。Agent 领域模型和持久化端口的具体目录与其他工程不同，见下表。
-- `service` 系列不提供业务 HTTP Controller；`web` 系列提供 HTTP/GraphQL 等入口。Native、Open 及可选的对端 Facade 集成以各自 POM 和源码为准。
+- `service` 不提供业务 HTTP Controller；`web` 提供 HTTP/GraphQL 等入口。可选的对端 Facade 集成以各自 POM 和源码为准。
 - Adapter 不直接依赖 Infrastructure；Domain 不依赖 Infrastructure 的 PO、DAO 或具体 Repository。单模块也保持相应的包职责。图中的依赖方向与运行时调用方向不同。
 
 ### 典型运行调用
@@ -72,7 +71,7 @@ sequenceDiagram
     Adapter-->>Caller: UserDetailVO
 ```
 
-这是一个具体链路，不表示所有操作都需要上述全部对象。Query 应只读；Command 的事务、并发与幂等按用例确定。收到的业务事件由 Adapter 转为事件对象，再交给对应 `EventExe`；出站事件通过 Domain 端口交给 Infrastructure 发布，不由 `EventExe` 发布。事件可使用事务 Outbox 或实际 MQ，但需分别说明投递和失败处理；现有 Web 的 after-commit 消息发布不等于事务 Outbox。
+Query 保持只读。Command 负责事务、并发与请求幂等。Adapter 将收到的业务事件交给对应 `EventExe`。仓库根 POM 统一定义 Outbox 版本属性 `stellar-enclosure.outbox.version`，Light、Service、Web 在各自模板的依赖管理中显式引用该属性，采用 `0.0.2-SNAPSHOT`。Agent 继续由组件 BOM 解析 `0.0.1`。启用 RabbitMQ 时，写命令通过 Domain 事件端口在同一业务事务内同步入队，组件负责提交后的投递与重试。多库组首次部署组合 `<env>,readwrite,outbox`，启动前在三个主库预建 Outbox schema。已迁移环境关闭 RabbitMQ 时保留两个拓扑 profile。见 [CQERS 架构](docs/cqers-architecture.md#事件方向和事务)和[部署前置条件](docs/coding-standard.md#当前实现与验收边界)。
 
 源码入口：[UserController](source-projects/stellar-enclosure-source-web/stellar-enclosure-source-web-adapter/src/main/java/top/egon/cola/archetype/source/web/adapter/user/controller/UserController.java)、[UserManageImpl](source-projects/stellar-enclosure-source-web/stellar-enclosure-source-web-application/src/main/java/top/egon/cola/archetype/source/web/application/user/manage/impl/UserManageImpl.java)、[CreateUserCmdExe](source-projects/stellar-enclosure-source-web/stellar-enclosure-source-web-application/src/main/java/top/egon/cola/archetype/source/web/application/user/executor/command/CreateUserCmdExe.java)、[UserDomainServiceImpl](source-projects/stellar-enclosure-source-web/stellar-enclosure-source-web-infrastructure/src/main/java/top/egon/cola/archetype/source/web/infrastructure/user/service/impl/UserDomainServiceImpl.java)。Agent 的端口示例见 [KnowledgeBaseRepository](source-projects/stellar-enclosure-source-agent/stellar-enclosure-source-agent-domain/src/main/java/top/egon/cola/archetype/source/agent/domain/knowledge/repository/KnowledgeBaseRepository.java)。
 
@@ -80,7 +79,7 @@ sequenceDiagram
 
 下表的 `Xxx` 是业务或职责名称，`<业务域>` 如 `user`、`teaching`、`knowledge`。位置是 **Java 基础包之后的相对包路径**，例如 Web 源工程的基础包是 `top.egon.cola.archetype.source.web`。多模块工程中的 `application/user/...` 对应 `stellar-enclosure-source-web-application/src/main/java/top/egon/cola/archetype/source/web/application/user/...`；Light 对应同一工程的 `src/main/java/.../application/user/...`。生成工程的基础包以生成参数为准。
 
-表格以现有类和目录为例，并说明新增或修改代码的目标约定；并非要求给每个业务生成所有类型。已有公开契约、类名和目录应兼容，不能仅为统一后缀而改名。源码中仍有部分普通 DTO/Command/Result 使用 `record` 等历史差异，不代表已符合当前[编码规范](docs/coding-standard.md#当前实现与目标规范的差异)。
+表格以现有类和目录为例，并说明新增或修改代码的目标约定；并非要求给每个业务生成所有类型。已有公开契约、类名和目录应兼容，不能仅为统一后缀而改名。领域实体和含可变集合或原地修改方法的对象使用 `class`；已有不可变 DTO/Command/Query/Result 的 `record` 不做批量迁移，具体边界见[编码规范](docs/coding-standard.md)。
 
 ### Adapter 与 Facade：协议和入口
 
@@ -91,8 +90,8 @@ sequenceDiagram
 | `XxxConsumer` | `adapter/<业务域>/mq/` | 消息消费入口 | 接收和校验消息、调用用例；按消息契约处理重试与幂等，如 `UserCreatedConsumer`。 |
 | `XxxEventHandler` | `adapter/<业务域>/event/` | 入站事件适配入口 | code generator 可按显式事件配置生成，委托对应 EventExe；实际队列订阅、来源校验和确认仍由调用方接线。 |
 | `XxxJob` / `XxxScheduler` | 归属 `adapter/<业务域>/`；具体子包按所选产品已有结构确定 | 定时任务入口 | 触发任务并调用用例；当前源工程未统一提供 Job 或 Scheduler 目录，不预设已生成此类。 |
-| `XxxFacade`、`XxxFacadeImpl` / `XxxRpcProvider` | 契约在 `facade/<业务域>/`；实现在 `adapter/<业务域>/facade/impl/` 或 `adapter/<业务域>/rpc/` | RPC 契约及入站实现 | Native 示例为 `UserFacade` / `UserFacadeImpl`；Open 示例为 `UserRpcProvider`。具体契约以所选产品的 Java 接口或 Protobuf 为准。 |
-| `*.proto` 及生成的协议类 | Service/Web 的 Facade 模块 `src/main/proto/`；Light Native 在单模块 `src/main/proto/` | 协议定义 | 生成的 `*Request` / `*Response` 遵循既有 Protobuf 契约；Light Open 现有 Facade 使用 Java 契约，Agent 无独立 Facade。 |
+| `XxxFacade`、`XxxFacadeImpl` | 契约在 `facade/<业务域>/`；实现在 `adapter/<业务域>/facade/impl/` 或 `adapter/<业务域>/rpc/` | RPC 契约及入站实现 | 示例为 `UserFacade` / `UserFacadeImpl`。具体契约以所选模板的 Java 接口和 Protobuf 为准。 |
+| `*.proto` 及生成的协议类 | Service/Web 的 Facade 模块 `src/main/proto/`；Light Native 在单模块 `src/main/proto/` | 协议定义 | 生成的 `*Request` / `*Response` 遵循既有 Protobuf 契约；Agent 无独立 Facade。 |
 | `XxxDTO`、`XxxMessage` | `adapter/<业务域>/pojo/dto/`；Light 的 Facade 契约可在 `facade/<业务域>/dto/` | 协议数据与消息载体 | DTO 表达传输边界，如 `CreateUserDTO`；消息载体如 `CreateUserMessage`，按实际协议区分命令与事件。 |
 | `XxxVO` | `adapter/<业务域>/pojo/vo/` | 展示对象 | 面向调用方的 View Object，如 `UserDetailVO`；它与 Domain 的值对象不是同一含义。 |
 | `XxxAdapterConverter` / 既有 `XxxAdapterConvertor` | `adapter/<业务域>/pojo/convertor/` | 协议对象转换 | 例如 DTO → Command、Result → VO；Light 现有类和包保留 `Convertor` 拼写，勿为统一拼写破坏兼容。 |
@@ -141,7 +140,7 @@ sequenceDiagram
 | `XxxDAO.xml` | 对应 Infrastructure 模块的 `src/main/resources/mybatis/mapper/<业务域>/`；Light 在单模块资源目录 | 显式 SQL | 如 `UserDAO.xml`；查询须考虑租户、有效行和路由条件，自定义写入还须核对版本和业务前态。 |
 | `XxxPOConverter` | `infrastructure/<业务域>/converter/` | 领域对象与 PO 转换 | 如 `UserPOConverter`；`dao`、`po`、`converter`、`repo` 在业务域下平级。 |
 | `XxxClient`、`XxxClientImpl` | `infrastructure/<业务域>/client/` 或已有 `infrastructure/client/<系统>/` | 出站客户端 | 调用外部系统或对端 Facade，如 `EvaluationQueryClient`；领域侧通过业务端口隔离协议细节。 |
-| `XxxProducer`、`XxxMessageService` | `infrastructure/mq/` 及其 `impl/` | 出站消息适配 | 如 `OrganizationEventProducer`；需明确投递确认、事务与失败恢复，不把普通 MQ 发布描述为 Outbox。 |
+| `XxxMessageService`、`DeliveryHandler` | `infrastructure/mq/` 及其 `impl/` | 出站消息入队与投递 | 入队复用 `TransactionalOutbox`，在写事务内保存投递意图。组件 RabbitMQ 处理器负责协议投递和确认。 |
 
 ### 共享与装配
 
@@ -191,7 +190,7 @@ The bootstrap installs parent/BOM models before building components and business
 
 The four skills are under `.agents/skills/stellar-enclosure-coding-*`. Their resources and original normative rule blocks remain included. `.agents/skills/scripts/link-skills.sh` supports explicit links to other checkouts; its regression test is beside it.
 
-Seven Java archetype families and one React Admin archetype live under `source-projects` and `definitions`. Never edit or commit `.generated`. After bootstrap:
+Four Java archetype families and one React Admin archetype live under `source-projects` and `definitions`. Never edit or commit `.generated`. After bootstrap:
 
 ```bash
 ./scripts/generate_archetypes.sh generate
@@ -200,18 +199,18 @@ Seven Java archetype families and one React Admin archetype live under `source-p
 
 The Spec, Plan and Execute skills each bundle `scripts/stellar-enclosure-codegen.sh` inside their own skill directory. Invoke it from the resolved skill root so it also works in linked or copied skills. Its implementation is the Components artifact `top.egon:stellar-enclosure-component-code-generator:0.0.1`; the existing explicit `EGON_CODEGEN_CLASSPATH` contract is preserved.
 
-本仓库维护八个 Maven Archetype 产品：七个 Java 产品和一个 React Admin 产品。可直接验证的正常源工程经生成流程打包成发布到 Maven Central 的 archetype。根 `pom.xml` 是 `stellar-enclosure-archetypes-parent`，直接继承 `stellar-enclosure-parent`。`source-projects/`、`definitions/`、`docs/` 和 `.generated/` 均位于仓库根目录。
+本仓库维护五个 Maven archetype：四个 Java 模板和一个 React Admin 模板。可直接验证的正常源工程经生成流程打包成发布到 Maven Central 的 archetype。根 `pom.xml` 是 `stellar-enclosure-archetypes-parent`，直接继承 `stellar-enclosure-parent`。`source-projects/`、`definitions/`、`docs/` 和 `.generated/` 均位于仓库根目录。
 
 ## 目录结构
 
 | 路径 | 内容 | 是否手改 |
 |---|---|---|
-| `source-projects/stellar-enclosure-source-<family>/` | 七个 Java 正常源工程及一个 React 源工程，包含源码、测试和随生成工程分发的 README | 是，这里是事实来源 |
+| `source-projects/stellar-enclosure-source-<family>/` | 四个 Java 正常源工程及一个 React 源工程，包含源码、测试和随生成工程分发的 README | 是，这里是事实来源 |
 | `definitions/stellar-enclosure-archetype-<family>/` | archetype 打包描述、`verify.groovy` 集成测试、随生成工程分发的策展文档 | 是 |
 | `.generated/` | 由 `scripts/generate_archetypes.sh generate` 派生的打包输入，已被 gitignore | 否，永远不要手改 |
 | `docs/` | 维护者文档（见下文），不随生成工程分发 | 是 |
 
-Java family 为 `light`、`light-open`、`service`、`service-open`、`web`、`web-open`、`agent`；`react-admin` 生成独立 npm 项目。Java 产品的形态、模块与直接依赖见[架构总览](docs/architecture-overview.md)。
+Java family 为 `light`、`service`、`web`、`agent`；`react-admin` 生成独立 npm 项目。Java 产品的形态、模块与直接依赖见[架构总览](docs/architecture-overview.md)。
 
 React 模板使用同一 Maven Archetype 发布方式，生成后的页面开发、测试和打包使用 Node 24/npm 11。其源项目和权限工具链说明见 [React Admin README](source-projects/stellar-enclosure-source-react-admin/README.md)。
 
@@ -235,11 +234,14 @@ mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate \
 
 | 文档 | 语言 | 内容 |
 |---|---|---|
-| [docs/architecture-overview.md](docs/architecture-overview.md) | English | 七个产品的形态选择、实际直接模块依赖、层职责、持久化与验证边界 |
+| [docs/architecture-overview.md](docs/architecture-overview.md) | English | Java 产品与 React Admin 的形态选择、实际直接模块依赖、层职责、持久化与验证边界 |
 | [docs/architecture-diagrams.md](docs/architecture-diagrams.md) | 中文 | 业务层依赖、持久化调用、CQE 事务事件、数据库生命周期四张 Mermaid 图 |
 | [docs/cqers-architecture.md](docs/cqers-architecture.md) | 中文 | Command、Query、Event 执行器命名、位置、调用与事务边界 |
 | [docs/coding-standard.md](docs/coding-standard.md) | 中文 | Java、组件复用、校验、软删除唯一键、分布式 DDL 与 CQE 的目标编码规范，以及当前实现与规范的已知差异 |
-| [docs/open-archetype-code-style.md](docs/open-archetype-code-style.md) | English | 三个 Open 产品在通用编码规范之外的补充约定 |
+| [docs/frontend-coding-standard.md](docs/frontend-coding-standard.md) | 中文 | React Admin 的目录、TypeScript、静态检查、i18n、微前端生命周期与测试基线 |
+| [docs/core-templates-validation-2026-12-01.md](docs/core-templates-validation-2026-12-01.md) | 中文 | 第一轮规范与核心母模板修复的验证命令、结果和环境条件 |
+| [docs/outbox-migration-brief-2026-12-01.md](docs/outbox-migration-brief-2026-12-01.md) | 中文 | 三套 Java 母模板的 Outbox 公共设计、依赖边界与迁移约定 |
+| [docs/outbox-seal-validation-2026-12-01.md](docs/outbox-seal-validation-2026-12-01.md) | 中文 | Outbox 迁移与封版验证、Agent 继承校验修复、运行边界和分批提交记录 |
 | [docs/generated-readme-contract.md](docs/generated-readme-contract.md) | 中文 | 生成工程 README 的统一章节骨架，以及被 `verify.groovy` 断言冻结、改文档时必须保留的子串 |
 
 ## 会离开本目录的文档
@@ -250,11 +252,10 @@ mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate \
 |---|---|---|
 | `source-projects/*/README.md`、`README.zh-CN.md` | 生成业务工程的根目录 README，`${rootArtifactId}` 等变量被替换 | 业务工程开发者 |
 | `source-projects/*/deploy/container/README.md` | 生成业务工程的容器交付说明（不做 Velocity 转义） | 业务工程开发者 |
-| `source-projects/*/**/db/manual/postgresql/README.md` | 生成业务工程的归档 SQL 说明（仅 Open 族） | 业务工程开发者 |
 | `definitions/*/src/main/javadoc/README.md` | 打进 archetype 发布制品的 javadoc classifier | archetype 使用者 |
 | `definitions/*/architecture-docs/architecture.md` | 复制到 `.generated/` 中 archetype 目录旁，供 `verify.groovy` 读取；**不进入**生成业务工程，也不在发布制品里 | 维护者、集成测试 |
 
-修改前三类文件前先读 [docs/generated-readme-contract.md](docs/generated-readme-contract.md)：README 有统一的章节骨架，且大量子串被集成测试逐字断言，改错一个字就会让 archetype IT 失败。`architecture.md` 同样有被断言的关键字，见该文档最后一节。
+修改源工程或容器交付 README 前先读 [docs/generated-readme-contract.md](docs/generated-readme-contract.md)：README 有统一的章节骨架，且大量子串被集成测试逐字断言，改错一个字就会让 archetype IT 失败。`architecture.md` 同样有被断言的关键字，见该文档最后一节。
 
 ## 修改与验证
 
@@ -282,11 +283,11 @@ python3 scripts/checks/check-native-archetype-boundaries.py
 
 最后一条会为每族生成一个业务工程并运行其 `verify.groovy`，耗时较长；只改动单个 family 时可加 `-pl :stellar-enclosure-archetype-<family>` 限定范围。生成器和静态检查通过不代表应用、数据库或容器运行验证通过。
 
-`scripts/` 只保留 archetype 维护工具：`generate_archetypes.sh` 生成并检查打包资源，`checks/` 校验 Native/Open/Agent 边界，`regression/` 验证生成器安全性及 Groovy verifier。生成器回归使用 `bash scripts/regression/test-generate-archetypes.sh unit`；两个 verifier 回归脚本需要显式传入已构建的生成工程和 Groovy classpath，可用 `--help` 查看参数。
+`scripts/` 只保留 archetype 维护工具：`generate_archetypes.sh` 生成并检查打包资源，`checks/` 校验 Java 模板和 Agent 依赖边界，`regression/` 验证生成器安全性及 Groovy verifier。生成器回归使用 `bash scripts/regression/test-generate-archetypes.sh unit`；Agent verifier 回归脚本需要显式传入已构建的生成工程和 Groovy classpath，可用 `--help` 查看参数。
 
 ## Publish to Maven Central
 
-This repository publishes its root archetype parent, eight generated archetypes and four peer facade contracts needed by generated projects. The generated reactor wrapper and all other source-project examples are excluded. Dependencies from Parent, Components and the platform Starters must already be published.
+This repository publishes its root archetype parent, five generated archetypes and two peer facade contracts needed by generated projects. The generated reactor wrapper and all other source-project examples are excluded. Dependencies from Parent, Components and the platform Starters must already be published.
 
 Configure Maven server `central` with your Central Portal token and a local GPG key, as described in the [release guide](https://github.com/Stellar-Enclosure/Stellar-Enclosure-Parent/blob/main/docs/first-release.md). Run from this repository:
 
@@ -299,8 +300,8 @@ set -e
 # Publish the parent once. It must retain its dependency/plugin management.
 ./mvnw -B -ntp -N -f pom.xml -Prelease clean deploy
 
-# Only the four facade contracts use flattened consumer POMs.
-for family in service web service-open web-open; do
+# Only the two facade contracts use flattened consumer POMs.
+for family in service web; do
   ./mvnw -B -ntp \
     -f "source-projects/stellar-enclosure-source-${family}/stellar-enclosure-source-${family}-facade/pom.xml" \
     -Prelease,publish-resolved-facade clean deploy
@@ -309,7 +310,7 @@ done
 # Select the archetypes without publishing the parent/facades again.
 ./mvnw -B -ntp -f pom.xml \
   -Prelease,generated-archetypes \
-  -pl :stellar-enclosure-archetype-agent,:stellar-enclosure-archetype-light,:stellar-enclosure-archetype-light-open,:stellar-enclosure-archetype-service,:stellar-enclosure-archetype-service-open,:stellar-enclosure-archetype-web,:stellar-enclosure-archetype-web-open,:stellar-enclosure-archetype-react-admin \
+  -pl :stellar-enclosure-archetype-agent,:stellar-enclosure-archetype-light,:stellar-enclosure-archetype-service,:stellar-enclosure-archetype-web,:stellar-enclosure-archetype-react-admin \
   -Darchetype.test.skip=true clean deploy
 )
 ```

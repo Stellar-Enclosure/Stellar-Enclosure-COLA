@@ -1,13 +1,13 @@
 ---
 name: stellar-enclosure-coding-create-new-module
 description: >
-  Generate one non-open Egon-COLA Maven business project (light, service, web,
+  Generate one Egon-COLA Maven business project (light, service, web,
   or agent), or design/create its explicitly requested outer Maven reactor.
   Use for scaffold creation and initial parent/BOM relationships, not existing
-  business implementation, open archetypes, or frontend scaffolds.
+  business implementation or frontend scaffolds.
 ---
 
-# Create a business project from a non-open archetype
+# Create an Egon-COLA business project
 
 Generate one Maven project with `archetype:generate` when requested. A scaffold-only request ends with the creation and example-cleanup handoff. If the same user request already includes real business design/implementation, hand the generated project to `stellar-enclosure-coding-writing-spec` within that authorization and follow its review gate. When the request concerns only the outer parent POM, give the repository-grounded parent/aggregation answer without generating a business project. This creation phase does not write a Spec, a Plan, business code, SQL, or codegen output.
 
@@ -37,11 +37,10 @@ Use the capability placement table in `references/multi-project-parent.md`. The 
 - Do not copy `source-projects`.
 - Do not edit `definitions` or `.generated`.
 - Do not handwrite the archetype project's `pom.xml`, packages, or module skeleton when generate fails. An outer aggregation-only `pom.xml` is a separate, explicit user-requested artifact governed by `references/multi-project-parent.md`.
-- Do not select or rename an `-open` archetype.
 - Do not add the project to an outer reactor POM unless the user asks. Never change a generated root's Maven parent merely to add it to a reactor.
 - Do not start the process, database, or browser.
 
-Initial CREATE schemas on native `light`, `web`, and `service` use the codegen helper bundled with the downstream Spec/Plan/Execute skills. This creation skill has no codegen helper and does not run one. `agent` is a legal non-open archetype and is outside the generator; do not invent its persistence templates.
+Initial CREATE schemas on native `light`, `web`, and `service` use the codegen helper bundled with the downstream Spec/Plan/Execute skills. This creation skill has no codegen helper and does not run one. `agent` is a supported archetype outside CRUD code generation.
 
 ## Examples and the first business request
 

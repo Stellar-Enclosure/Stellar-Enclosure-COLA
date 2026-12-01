@@ -1,6 +1,6 @@
 # Transactional Outbox 与 Spring Statemachine 整合
 
-源码基线：2026-09-27，Outbox 实现至 `deaac908d`。这是仓库接入规范，不表示上游最新版本；使用时须复核当前源码和 BOM。英文执行规范为 `references/outbox-statemachine-integration.md`。
+本引用更新于 2026-12-01。配置路由前，查宿主的 Maven 生效依赖管理并核对实际组件能力。Stellar-Enclosure-COLA 的 Light、Service、Web 由各自模板根 POM 显式引用仓库根 POM 的 `stellar-enclosure.outbox.version` 属性（`0.0.2-SNAPSHOT`）。Agent 继续由组件 BOM 解析 `0.0.1`。
 
 用于 Outbox 接入、业务状态机 Event 消费、技术投递或旧数据迁移的设计与实施。普通 Query 或没有消息/状态机需求的任务不触发本规范。直接 MQ 以及已有 HTTP/RabbitMQ/custom handler 仍是有效的 CQE 方案，不要求所有 Event、Command 都启用业务状态机。
 
@@ -88,7 +88,7 @@ header/body 的 tenant 一致不等于授权。宿主 ContextExecutor 校验可�
 | `BusinessStateMachineRepository` | `lockAndLoad(event,fingerprint)` 在 tenant/active/business identity 聚合锁下返回 `BusinessStateMachineSnapshotBO(currentState,version,definitionVersion,appliedFingerprint,facts)`，凭据必须按本次 Event 身份查询。`saveTransition(event,snapshot,targetState,fingerprint)` 返回void：tenant/identity/active/version条件CAS成功后同事务插入凭据；失败必须抛错回滚部分写入，可重试并发错误应使用现有Service能够分类的异常。 |
 | `BusinessStateMachineContextExecutor` | `<T> T execute(event,Supplier<T> action)`；恰好一个名为 `outboxBusinessStateMachineContextExecutor` 的Bean，校验可信租户、同步调用并finally恢复上下文。 |
 
-沿用具名Bean、带Qualifier的Lombok构造注入、注解/分组校验，以及真实模型边界上的MapStruct/Egon Converter。接口实现的参数约束不能违规加强，避免Bean Validation方法继承合同错误。
+沿用具名 Bean 和 Lombok 构造注入，限定在消歧或需要锁定 Bean 时使用 Qualifier，在单一系统入口执行注解和分组校验，以及真实模型边界上的MapStruct/Egon Converter。接口实现的参数约束不能违规加强，避免Bean Validation方法继承合同错误。
 
 ### 2.2 生产者消息封装
 
@@ -127,15 +127,15 @@ Handler 拒绝顶层未知字段与envelope/header/body不一致。业务definit
 | `storage.mp.migration-lock-timeout` | `30s` |
 | `storage.mp.manifest-resource` | `db/egon-outbox-mp/manifest.json` |
 
-当前Store要求Common MP SHARDING/NATIVE/LOCAL、唯一PostgreSQL PRIMARY，以及指向egon_outbox schema技术消息表和ddl_history的两条SINGLE路由。选定的DataSourceTransactionManager、logical DataSource与SqlSessionFactory须引用相同DataSource，factory使用SpringManagedTransactionFactory。保留宿主原mapper locations/ignored tables，只增加所需精确技术表 `egon_cola_outbox_message`。Outbox不依赖Redis，不能因MP传递cache依赖就启Redis，也不能关闭宿主既有缓存需求。
+MP 存储使用同一个逻辑 DataSource、匹配的 DataSourceTransactionManager，以及启用 Spring 管理事务的 SqlSessionFactory。单主库可用 SHARDING/LOCAL。多组使用 SHARDING_READWRITE/LOCAL，并为每组配置一个 PRIMARY 和至少一个 REPLICA。消息表、队列成员表和租约表在 `egon_outbox` 按 TECHNICAL_GROUP 路由至所有主库组，`ddl_history` 在旧数据组用 SINGLE。业务写入先固定写入组，跨组写入失败并回滚。保留宿主现有 mapper 路径、缓存和业务表租户配置。
 
-复用 `OutboxManagedDdlInitializer` / `OutboxLogicalDataSourceFactory`，在logical datasource创建前调用现有 `EgonColaPostgreDdlRunner`。Starter拥有 `db/egon-outbox-mp/manifest.json`（component-outbox）及对应SQL，应用不得复制/改写组件脚本到自身迁移目录。自定义logical factory必须显式保留初始化hook。创建空schema/权限及执行生产迁移需要任务自身的运维授权。
+复用 Common 受管 DDL runner 与 Outbox 启动钩子。部署人员按授权流程在每个主库准备空 `egon_outbox` schema。组件拥有固定 `db/egon-outbox-mp/manifest.json`、表定义和独立历史。若 Common DDL 在 Outbox 工厂前校验完整拓扑，就在业务 targets 旁登记指向组件 manifest 的目标，项目迁移只准备 schema。保留历史 SQL 和记录，旧部署使用组件的显式路由变更配置。
 
 ### 2.4 组件维护与旧数据迁移
 
 仅在任务确实修改Store内部或迁移旧安装时应用：
 
-- claim/cleanup非锁候选扫描上限为 `min(10000, requestedLimit*4)`，公开请求limit为1..10000。逐候选通过目标表上带id/tenant0/active条件的SELECT取得 `pg_try_advisory_xact_lock(id)`，与CAS使用同一worker事务和PRIMARY。裸函数SELECT缺少所需SQL形状/表路由依据；当前ShardingSphere 5.5.3路径不要恢复不支持的 `FOR UPDATE SKIP LOCKED`。
+- 按实际 dispatch mode 核对 Store 和 Mapper。旧轮询使用有界批次和版本更新。安全投递额外使用组件的队列成员与租约表。针对性测试覆盖并发限制、事务归属、领取、确认和重试。轮询与恢复沿用组件生命周期。
 - claim调用已有SSM，再按id/version/source/tenant/active/due或租约过期条件CAS；cleanup按id/version/SUCCEEDED/retention条件删除。锁false/缺行或CAS0跳过候选，真实数据库/引擎异常整批回滚。实际数量不超过请求limit，竞争时允许短批。advisory锁随事务结束释放，之后再投递；原owner完成操作的行锁/CAS语义继续保留。
 - 可空幂等键必须验证实际PostgreSQL绑定：`idempotency_key = ?` 已保持NULL不匹配；未定类型的 `? IS NOT NULL` 在ShardingSphere路径可能触发参数类型错误。覆盖空/非空键和迁移续跑，不只检查XML。
 - `OutboxLegacyMigrationService.migrate(sourceSchema,batchSize,verifyOnly)` 要求显式maintenance，运维停掉所有旧/新writer与worker，源/目标符合受支持的同PRIMARY拓扑。复用有界来源SHARE锁、keyset分批、目标原子写入、旧字段/指纹完整比较、续跑与最终验证。复制不重放状态机，也不能把DDL history当作数据已搬完。

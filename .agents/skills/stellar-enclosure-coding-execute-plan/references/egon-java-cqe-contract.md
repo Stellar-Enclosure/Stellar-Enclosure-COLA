@@ -2,7 +2,7 @@
 
 Dependency introduction and DDL/CRUD templates must also follow `references/backend-code-generation.md`: no autonomous dependencies; an unmet capability requires a user-approved introduction plan.
 
-Updated: 2026-09-27. Read this reference for every Java Spec, Plan and execution audit. It supersedes field-count-based records, unconditional builder choices, utility-only validation and CQRS naming. Apply only to the requested change surface; a documentation update does not authorize rewriting existing Java or SQL.
+Updated: 2026-12-01. Apply this reference to each Java Spec, Plan and execution audit within the requested change surface. These effective rules supersede the historical numbered source where it requires per-layer input validation, qualifiers on all injected fields, framework annotations on Domain enums, a blanket record migration, or a pattern without a functional need.
 
 ## POJO, value object and enums · 对象与枚举
 
@@ -22,7 +22,7 @@ Ordinary POJOs, persistence entities and mutable business carriers use `class`, 
 | Ordinary class without inherited builder state | `@Builder` | Verify the targeted constructor/factory and its parameters |
 | Existing constructor or factory method | `@Builder` on that constructor/method | Preserve initialization/invariant logic and visibility |
 | Class hierarchy whose builder includes superclass fields, e.g. `EgonModel` PO | `@SuperBuilder` | All participating superclasses use compatible `@SuperBuilder`; no mixed `@Builder` chain |
-| Immutable value-object record | Record construction | No mutable POJO annotation requirement |
+| Immutable value object or carrier record | Record construction | No mutable POJO annotation requirement |
 
 Class-level `@Builder` relies on an all-arguments construction target; with explicit constructors prefer annotating the intended constructor. With Lombok-generated no/all-args constructors, verify the generated target using the project's Lombok version. `toBuilder=true` on a SuperBuilder hierarchy requires the parent chain to support it. Do not change dependencies/import packages merely because current online docs differ from the pinned version.
 
@@ -30,10 +30,10 @@ Sources: [Lombok Builder](https://projectlombok.org/features/Builder), [Lombok S
 
 - Use `callSuper = true` for a meaningful superclass such as `EgonModel`. A class extending only `Object` must omit it (or use `callSuper = false`); do not invent a parent solely to satisfy an annotation. `@SuperBuilder` must be compatible through the actual inheritance chain. Do not mix it with `@Builder`.
 - Do not apply data-class `@RequiredArgsConstructor`; retain it for business Bean dependency injection. For a zero-field class where no/all-args constructors collide, retain only the nonduplicating constructor and record the reason. Framework or public-API conflicts beyond these mechanical exceptions need an explicit design decision.
-- Only a value object representing immutable value semantics may use `record`; PO/entity identity, lifecycle and update behavior require `class`. DTO/Query/Command/Event names alone do not establish value semantics; a presentation VO suffix does not mean DDD Value Object. A `record` is exempt from the mutable POJO annotation set. Components containing collections or mutable objects require defensive copies and immutable element semantics; compact constructors may normalize and enforce invariants. Do not call every short DTO a value object.
-- Persistence enums use `@EnumValue` on the stable database code field. Frontend JSON enums use Jackson `@JsonValue` on the intended external scalar field/accessor. If the same enum serves both boundaries, use both with an explicit value mapping. Follow the existing `EgonEnum` contract where applicable. Never persist `ordinal()` or expose accidental `name()` values. Specify unknown/null input and compatible deserialization; `@JsonValue` alone is not an input-validation policy.
+- Domain entities, persistence entities and carriers exposing mutable collections or in-place operations use `class`. Immutable value objects and immutable carriers can use `record`. Preserve existing immutable DTO/Command/Query/Result records. Copy input collections into immutable values when needed.
+- Domain enums stay framework-free. Infrastructure and protocol mappings use explicit stable business codes, preserve existing wire/storage values and define handling for unknown or null input. Reserve `@EnumValue` and `@JsonValue` for types owned by the corresponding technical boundary. Never persist `ordinal()` or use `.name()` as a wire or storage contract. Preserve existing `convertor` and `converter` package names.
 
-普通实体一律使用 class；只有语义上不可变的值对象可用 record，豁免可变 POJO 注解。通用注解加按场景选择的 Builder 如上；直接继承 Object 时不能强行 callSuper=true，零字段构造器不能重复生成，这些是明确的编译适配，不应新建无意义父类。枚举持久化用 @EnumValue，前端输出用 @JsonValue，分别核对输入、输出与存储编码。
+领域实体、PO 和可变载体使用 `class`，已有不可变 DTO/Command/Query/Result 可保留 `record`。按实际继承链选择 Builder 和相等性策略。Domain 枚举保持零框架依赖，由持久化和协议边界显式转换兼容的业务码值。
 
 ## Component reuse and MP · 组件与持久化
 
@@ -50,14 +50,20 @@ Mandatory capability discovery starts in `stellar-enclosure-components`: common 
 
 ## Validation · 注解驱动校验
 
-Define validation through Jakarta constraints, composed/custom annotations with `@Constraint` and `ConstraintValidator`, `@Valid` cascades, Spring `@Validated`, validation groups and group conversion where needed. Reuse native constraints for generic rules; express domain-specific reusable constraints as custom annotations/extensions. Verify proxy entry, self-invocation, nested objects, group selection, error mapping and non-HTTP entry paths.
+Validate each set of input constraints once at the owning Controller, Facade, Consumer, Job, or shared Application use-case entry. Internal handoffs trust that contract. Define validation through Jakarta constraints, composed/custom annotations with `@Constraint` and `ConstraintValidator`, `@Valid` cascades, Spring `@Validated`, validation groups and group conversion where needed. Reuse native constraints for generic rules; express domain-specific reusable constraints as custom annotations/extensions. Verify proxy entry, self-invocation, nested objects, group selection, error mapping and non-HTTP entry paths.
 
 `ValidationUtils` is a generic explicit-validation helper for paths without automatic interception. It may invoke the same constraint metadata; it is not the business-rule registry, a replacement for annotations, or a requirement to call it at every proxy-validated boundary. Cross-field rules belong in class-level constraints; stateful business invariants remain in the owning domain/service and transaction. Telephone constraints may delegate to libphonenumber; do not reimplement parsing in a utility.
 
 Repository → DAO validation checks database-shape constraints only: DDL `NOT NULL` as `@NotNull` (do not infer `@NotBlank`), length, numeric bounds and permitted values when the DDL declares them. Put Jakarta constraints on the PO or DAO input and select the existing `EgonColaModelValidationGroups` for CRUD (`Insert` means Create, then Update/Delete/Query; Persisted checks loaded rows). Use `@Valid` and `@Validated` on applicable entry methods; MP's mapper interceptor invokes the assembled Jakarta Validator directly after fill for inherited mapper calls. Do not repeat domain/stateful business validation in DAO or make `ValidationUtils` the DAO rule source. A simple CREATE CHECK may be generated; complex CHECK and later ALTER impacts are agent-owned.
 
-不能完全依赖 ValidationUtils。每个边界明确原生/自定义注解、@Valid、@Validated、分组和扩展；工具仅补充手工触发。检查非代理、自调用、消息入口、嵌套对象及错误映射。
+同一组输入约束只在选定的系统入口校验一次。内部调用遵循上游契约。选定入口明确 Jakarta 注解、分组和错误映射，手工调用 `ValidationUtils` 仅用于缺少代理的真实入口。
 Repository → DAO 只按数据库表约束校验 `NOT NULL`→`@NotNull`（不擅自推断 `@NotBlank`）、长度、数值范围和 DDL 声明的枚举取值，不承担业务状态规则。复用现有 Insert（即 Create）、Update、Delete、Query、Persisted 分组；DAO 入参优先注解驱动，MP Mapper 拦截器对继承方法在填充后直接调用 Jakarta Validator，不经过 ValidationUtils。复杂 CHECK 和后续 ALTER 由 agent 实现。
+
+## Write transactions and injection · 写事务与构造注入
+
+Open the write transaction in CmdExe or the single selected use-case entry. Perform external HTTP/RPC before that transaction. Use `@Qualifier` to disambiguate candidates or deliberately pin a Bean and verify Lombok propagation when used. Keep simple flows direct and introduce an interface or pattern only for a concrete behavior, boundary or variation. Catch failures where the code can restore service, map them at a boundary or add useful context before propagating them.
+
+写事务由 CmdExe 或指定的单一用例入口开启，外部 HTTP/RPC 放在事务外。`@Qualifier` 仅在消除歧义或锁定 Bean 时使用。抽象需要具体的边界、行为或变化点。异常只在恢复、映射或补充诊断后传播时捕获。
 
 ## Soft-delete business uniqueness · 软删除业务唯一键
 
@@ -91,7 +97,7 @@ Source drift must be reported honestly: the checked-in Agent POM/config still co
 - **Command** expresses state-changing intent, owns authorization, validation, idempotency, transaction and failure behavior.
 - **Query** is read-only business retrieval; no hidden writes or business event publication.
 - **Event** is an occurred fact, delivered through `stellar-enclosure-component-transactional-outbox-starter` or an actual MQ middleware producer. Local `ApplicationEventPublisher`, `@Async`, in-memory listeners or after-commit logging alone do not satisfy delivery.
-- With the outbox, use `TransactionalOutbox.enqueue(OutboxMessage)` within the business transaction and verify the datasource/transaction-manager boundary and supported transport. The user shorthand `egon-cola-transcational-box` refers to this existing artifact, not a new dependency.
+- Light, Service and Web use Infrastructure to call `TransactionalOutbox.enqueue(OutboxMessage)` synchronously in the CmdExe write transaction. Verify the matching DataSource, transaction manager, physical write group and transport. The component delivers after commit using the existing broker routes. The user shorthand `egon-cola-transcational-box` refers to this existing artifact, not a new dependency.
 - Direct MQ is allowed, but must document publish confirmation, rollback/publish ordering, retry/recovery and the DB/MQ dual-write failure window. When atomic DB-plus-event intent is required, use the outbox or a verified broker transaction design. Do not call after-commit RabbitMQ publication atomic or exactly once.
 - Every event contract records event ID, business identity, schema version, destination/channel, payload, consumer validation/idempotency, retry/backoff, dead-letter handling and observability. A test-local publisher is only a test double.
 
@@ -103,7 +109,7 @@ CQE replaces the project's CQRS naming while preserving command/query separation
 
 ## Architecture and phase gates · 架构与分阶段检查
 
-Ground DDD in the Stellar-Enclosure-COLA checkout's `source-projects` POMs, Java and architecture tests plus `definitions` packaging contracts. Light is one module with domain-first packages and `start`; Service/Web have common, facade, domain, application, infrastructure, adapter, starter; Agent has six modules without facade. Preserve the selected native/Open variant, actual protocol dependencies and port ownership. Domain owns business ports; Infrastructure implements them. Service has RPC/MQ entrypoints; Web/Light have HTTP/GraphQL as present in source. Do not copy a generic DDD tree.
+Ground DDD in the Stellar-Enclosure-COLA checkout's `source-projects` POMs, Java and architecture tests plus `definitions` packaging contracts. Light is one module with domain-first packages and `start`; Service/Web have common, facade, domain, application, infrastructure, adapter, starter; Agent has six modules without facade. Preserve the selected template, actual protocol dependencies and port ownership. Domain owns business ports; Infrastructure implements them. Service has RPC/MQ entrypoints; Web/Light have HTTP/GraphQL as present in source. Do not copy a generic DDD tree.
 
 Traditional three-layer architecture retains its current package tree and Controller -> Service -> Repository -> Mapper boundaries. CQE and annotation rules do not authorize adding DDD layers.
 

@@ -101,7 +101,7 @@ For Java work, read `references/user-mandated-java-rules.md` and `references/jav
 | Reuse/capability | `<Spring/Starter/Egon/module candidate path or dependency>` | `<reuse/gap decision>` | `<exact reused type/configuration or approved addition>` | `Step N; MC-REUSE-001 / MC-DEP-001` |
 | Naming/model/validation/conversion | `<nearby types, ValidationUtils, Egon converter and MapStruct evidence>` | `<Spec sections>` | `<exact suffixes, groups, record/Lombok, converter contract>` | `<Steps and MC IDs>` |
 | Bean/logging/util/JSON/time/config | `<stereotypes, lombok.config, profiles, dependencies>` | `<Spec sections>` | `<exact annotations, libraries, types, profile files>` | `<Steps and MC IDs>` |
-| Business variation/pattern | `<current branch/rule/state evidence>` | `<mandatory pattern for Complex / direct only for Simple>` | `<participants, selection/wiring, or Simple evidence>` | `Step N; MC-PATTERN-001` |
+| Business variation/pattern | `<current branch/rule/state evidence>` | `<pattern rationale or direct flow>` | `<participants, selection/wiring, or Simple evidence>` | `Step N; MC-PATTERN-001` |
 
 #### Capability reuse ledger
 
@@ -118,13 +118,13 @@ Read `references/user-mandated-java-rules.md`. Preserve each original rule indep
 | Literal rule | Spec source | Repository evidence | Exact files and order | Implementation obligations | Validation gate | Steps | Status/blocker |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rule 1 | `<Spec §6.2/§8/§10>` | `<all affected Java types>` | `<ordered type/consumer files>` | `<mandatory suffixes and reuse>` | `<inventory/compile/search>` | `<Step N>` | PASS / N/A / BLOCKED |
-| Rule 2 | `<Spec §6.2/§7/§9/§10>` | `<all affected layer handoffs>` | `<tests, groups, boundary files>` | `<@Valid/@Validated/group/ValidationUtils/libphonenumber>` | `<positive/negative/group tests>` | `<Step N>` | PASS / N/A / BLOCKED |
+| Rule 2 | `<Spec §6.2/§7/§9/§10>` | `<owning input entries>` | `<tests, groups, boundary files>` | `<@Valid/@Validated/group/ValidationUtils/libphonenumber>` | `<positive/negative/group tests>` | `<Step N>` | PASS / N/A / BLOCKED |
 | Rule 3 | `<Spec §6.2/§10>` | `<objects, MapStruct and BaseConverter or BaseForwardConverter>` | `<tests, model, converter, consumers>` | `<value-object record/class Lombok baseline/MapStruct>` | `<constructor/mapping compile/tests>` | `<Step N>` | PASS / N/A / BLOCKED |
 | Rule 4 | `<Spec §6.2/§7/§13>` | `<business Beans/lombok.config>` | `<tests, business files, config>` | `<@Slf4j/name/@RequiredArgsConstructor(onConstructor_ = @Autowired)/@Qualifier>` | `<compile/wiring/log review>` | `<Step N>` | PASS / N/A / BLOCKED |
 | Rule 5 | `<Spec §6.2/§15>` | `<imports/dependencies/helpers>` | `<affected files/manifests>` | `<closed allowlist only>` | `<dependency/import search>` | `<Step N>` | PASS / N/A / BLOCKED |
 | Rule 6 | `<Spec §6.2/§9/§10>` | `<external JSON contracts>` | `<contract/tests>` | `<Jackson annotation/default decisions>` | `<serialization/compatibility tests>` | `<Step N>` | PASS / N/A / BLOCKED |
 | Rule 7 | `<Spec §6.2/§15>` | `<all profile files>` | `<base + every environment + properties/tests>` | `<identical key structure>` | `<key-parity/config tests>` | `<Step N>` | PASS / N/A / BLOCKED |
-| Rule 9 | `<Spec §6.2/§13>` | `<flow complexity/variation>` | `<pattern participants/wiring/tests>` | `<mandatory pattern for Complex>` | `<branch/pattern behavior tests>` | `<Step N>` | PASS / N/A / BLOCKED |
+| Rule 9 | `<Spec §6.2/§13>` | `<flow complexity/variation>` | `<pattern participants/wiring/tests>` | `<pattern for an evidenced variation>` | `<branch/pattern behavior tests>` | `<Step N>` | PASS / N/A / BLOCKED |
 | Rule 10 | `<Spec §6.2/§10/§15>` | `<time fields/imports>` | `<model/converter/persistence/JSON/tests>` | `<§4.9 UTC/semantics/business/display/precision/Clock/compatibility>` | `<time tests + forbidden import search>` | `<Step N>` | PASS / N/A / BLOCKED |
 | Rule 11 | `<Spec §6.1/§6.2/§8>` | `<current tree/archetype/verifier>` | `<every target file in selected profile>` | `<no hybrid/third structure>` | `<architecture verifier/static gate>` | `Every Step` | PASS / BLOCKED |
 
@@ -333,7 +333,7 @@ Complete every row individually after reconciling the Plan with the effective Sp
 | `MC-JSON-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<contract/serializer evidence>` | `<Jackson conclusion>` | `<None or action/owner>` |
 | `MC-TIME-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<time fields/converters/contracts>` | `<UTC/semantic/business/display boundary result>` | `<None or action/owner>` |
 | `MC-CONFIG-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<all profile files/properties class>` | `<key-parity conclusion>` | `<None or action/owner>` |
-| `MC-PATTERN-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<flow classification/pattern files>` | `<mandatory Complex pattern / Simple direct conclusion>` | `<None or action/owner>` |
+| `MC-PATTERN-001` | `Applicable / Not applicable` | `PASS / N/A / FAIL / BLOCKED` | `<flow classification/pattern files>` | `<pattern or direct-flow evidence>` | `<None or action/owner>` |
 | `MC-SCOPE-001` | `Applicable` | `PASS / FAIL / BLOCKED` | `<change tree and untouched paths>` | `<scope conclusion>` | `<None or action/owner>` |
 | `MC-TEST-001` | `Applicable` | `PASS / FAIL / BLOCKED` | `<Step validation matrix>` | `<standards proof conclusion>` | `<None or action/owner>` |
 | `MC-BLOCKER-001` | `Applicable` | `PASS / FAIL / BLOCKED` | `<§11 plus all rows above>` | `<closure conclusion>` | `<None or exact unresolved owner/action>` |

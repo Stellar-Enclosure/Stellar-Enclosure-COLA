@@ -2,7 +2,7 @@
 
 Dependency introduction and DDL/CRUD templates must also follow `references/backend-code-generation.md`: no autonomous dependencies; an unmet capability requires a user-approved introduction plan.
 
-Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
+Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
 
 Read `references/user-mandated-java-rules.md` first, then this reference completely for every Java Plan. The literal rules are absolute; this reference adds repository planning evidence and cannot weaken them. It does not authorize redesign or unrelated refactoring.
 
@@ -25,14 +25,14 @@ Before assigning files or Steps:
 
 Use existing Egon-COLA components for capabilities they own; inspect JDK/Spring primitives and module-local code for remaining gaps before adding dependencies or custom implementations. Do not reproduce Spring or Egon-COLA capability.
 
-Reverify repository evidence rather than assuming availability. Current Egon-COLA candidates include `stellar-enclosure-component-common-core` `BaseConverter<S,T>` / `BaseForwardConverter<S,T>` and `ValidationUtils`, MapStructPlus integration, `spring-boot-starter-validation`, archetype `lombok.config` Qualifier propagation, and the `stellar-enclosure-archetype-{light,service,web}` variants and open variants.
+Reverify repository evidence rather than assuming availability. Current Egon-COLA candidates include `stellar-enclosure-component-common-core` `BaseConverter<S,T>` / `BaseForwardConverter<S,T>` and `ValidationUtils`, MapStructPlus integration, `spring-boot-starter-validation`, archetype `lombok.config` Qualifier propagation, and the `stellar-enclosure-archetype-{light,service,web}` templates.
 
 ## Allowed architecture profiles
 
 Select one, and only one, from current repository evidence:
 
 - **Traditional layered**: preserve `biz.controller`, `biz.service`, nested `biz.service.impl`, `biz.dao`, `biz.config`, `biz.utils`, and semantically grouped `biz.domain`; preserve Controller -> Service interface -> `service.impl` -> Repository -> DAO/Mapper direction.
-- **Exact Egon-COLA Archetype**: follow the selected archetype's generated tree, verifier, and dependencies. Light uses its single-project responsibilities. Service/Web use the archetype-defined `common`, `facade`, `domain`, `application`, `infrastructure`, `adapter`, and `starter` modules. Open variants follow their own contract.
+- **Exact Egon-COLA Archetype**: follow the selected archetype's generated tree, verifier, and dependencies. Light uses its single-project responsibilities. Service/Web use the archetype-defined `common`, `facade`, `domain`, `application`, `infrastructure`, `adapter`, and `starter` modules.
 
 Do not invent a third architecture, generic DDD interpretation, hybrid `biz.*`/COLA structure, renamed module, or extra layer. If the current tree matches neither profile or selection evidence conflicts, planning is blocked pending a user decision.
 
@@ -52,14 +52,14 @@ Do not introduce ambiguous carrier suffixes `Data`, `Info`, `Param`, or `Bean`. 
 
 ### Cross-layer validation and normalization
 
-Every affected layer-to-layer input handoff must use Jakarta Bean Validation from `spring-boot-starter-validation`; Controller-only validation is insufficient. Plan each external -> Controller/Adapter, Controller/Adapter -> Service/Application, Service/Application -> Domain Service/Component, Service/Application -> DAO/Repository/Gateway, and event/job/internal re-entry handoff separately. Name `@Valid`, `@Validated`, the exact group, `ValidationUtils` invocation, normalization, errors, and tests. Use custom constraint annotations with `ConstraintValidator` for reusable business rules; reuse native constraints for generic checks. `ValidationUtils` only invokes common metadata when manual validation is needed.
+Validate each input contract once at its Controller, Facade, Consumer, Job or shared Application entry. Document cascade, groups, normalization, failure mapping and focused tests there. Internal handoffs rely on the validated input contract.
 
 For telephone semantics, plan one named normalization boundary and a mature solution such as libphonenumber, including region, canonical form, validity, error mapping, and tests. If the dependency is absent, the Spec/dependency gate must approve it before the Plan can PASS.
 
 ### Object modeling and conversion
 
-- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Only immutable value objects may use `record`; see `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
-- An immutable value object may use `record` without mutable class annotations; a small field count does not establish value-object semantics.
+- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Immutable value objects and carriers can use `record`. Preserve existing immutable DTO/Command/Query/Result records. See `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
+- Use `class` for Domain entities and objects with mutable collections or in-place operations. A `record` requires immutable value semantics.
 
 Verify construction targets, parent builders and generated signatures. Apply the scenario rules and root/empty-class exceptions in `references/egon-java-cqe-contract.md`; report remaining framework/API conflicts explicitly.
 
@@ -70,7 +70,7 @@ Use MapStruct or MapStructPlus for cross-layer conversion. Every new affected Co
 - every affected concrete business class uses `@Slf4j` and safe parameterized logging;
 - every Spring-managed Bean has an explicit stable name in its stereotype or `@Bean` method;
 - injection uses final fields plus Lombok `@RequiredArgsConstructor`; no field `@Autowired` and no handwritten business injection constructor;
-- every injected dependency is annotated with `@Qualifier("stableBeanName")`;
+- Use `@Qualifier` when resolving ambiguity or deliberately pinning a Bean. Verify the Lombok annotation propagation when applicable.
 - verify `lombok.config` copies `Qualifier` to generated constructor parameters, and plan that configuration change when absent and in scope.
 
 ### Utilities, JSON, time, and configuration
@@ -83,7 +83,7 @@ Use MapStruct or MapStructPlus for cross-layer conversion. Every new affected Co
 
 ### Business modeling and patterns
 
-Classify affected business flows. For every Complex flow, plan an actual repository-consistent Strategy, Template Method, Factory, Chain of Responsibility, State, Specification, Domain Event, or other appropriate pattern. Name participants, files, dependency order, registration/selection, orchestration, failures, and tests. Complex logic cannot remain direct `if/else`, `switch`, type/string/reflection dispatch. Only Simple logic may stay direct; do not create ceremonial patterns for it.
+Plan a pattern where an evidenced variation warrants one. Name the participants, selection, failures and tests where applicable.
 
 ## Step Manual Check contract
 
@@ -106,7 +106,7 @@ The final Plan repeats every ID exactly once in the blocking table:
 | `MC-JSON-001` | Jackson is the sole JSON stack and annotations match the protocol |
 | `MC-TIME-001` | New/touched time modeling uses `java.time` with explicit boundary semantics |
 | `MC-CONFIG-001` | All environment profiles retain equivalent configuration key structure |
-| `MC-PATTERN-001` | Every Complex business flow has a concrete pattern; only Simple logic remains direct |
+| `MC-PATTERN-001` | A pattern addresses an evidenced variation or responsibility. Straightforward flows stay direct |
 | `MC-SCOPE-001` | Touched code complies without unrelated broad refactoring; exceptions are explicit |
 | `MC-TEST-001` | Planned focused tests/static gates prove every applicable standard |
 | `MC-BLOCKER-001` | All blockers/check failures are closed; no unknown or silent exception remains |
@@ -125,8 +125,8 @@ Time boundaries additionally follow `references/time-semantics.md`: UTC occurred
 ## Constructor injection amendment (2026-10-13)
 
 For Spring dependency-injection constructors, explicitly declare `@Autowired` even when there is only one
-constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`;
-retain stable Bean names and every `@Qualifier`, including its propagation to generated constructor parameters.
+constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`.
+Retain stable Bean names. Use `@Qualifier` only for ambiguity or deliberate locking and verify its propagation when used.
 With multiple constructors, annotate only the intended DI constructor. Field injection remains forbidden.
 This rule does not apply to DTO/PO/exception/Domain value construction or `@ConfigurationProperties` constructor
 binding; `@Autowired` on a binding constructor changes its semantics. Verify the emitted constructor annotation

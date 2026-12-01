@@ -1,4 +1,4 @@
-# Non-open archetype selection
+# Egon-COLA archetype selection
 
 This file is the only selection table for `stellar-enclosure-coding-create-new-module`. Read it completely before `archetype:generate`.
 
@@ -11,7 +11,7 @@ Allowed coordinates, all `top.egon`:
 | `stellar-enclosure-archetype-service` | Seven-module RPC/MQ service. No HTTP controllers. It publishes its own facade; an optional peer Organization facade adds a client integration. | same seven modules | `service` |
 | `stellar-enclosure-archetype-agent` | Six-module process-local agent (Agent Flow, one authenticated SSE command). No durable database and no Egon RPC. | `common,domain,application,infrastructure,adapter,starter` | unsupported |
 
-Forbidden for this skill: `stellar-enclosure-archetype-light-open`, `stellar-enclosure-archetype-service-open`, `stellar-enclosure-archetype-web-open`, and any other artifactId containing `-open`. If the user asks for the public Spring/Open baseline, stop. Do not generate it and do not rename an open archetype to a native one.
+This skill supports the four coordinates in the table.
 
 Select exactly one row. If two rows fit, ask before generate. Do not mix module sets.
 
@@ -93,7 +93,7 @@ Check all of these before reporting success:
 - If an outer aggregation POM was requested, verify that it lists this generated root exactly once, its business GAV is user-specified, and any other listed child paths actually exist. An aggregation POM does not replace this generated root parent.
 - Module directories match `expectedTopology` for that archetype. Light is one module (`root`). Agent has no `facade` module.
 - For Web or Service without peer coordinates, the root and infrastructure POMs contain no peer-facade properties or dependency, and the peer client/source/configuration files are absent. With all four coordinates, verify the existing peer dependency and client remain.
-- The chosen artifactId does not contain `-open`.
+- The chosen artifactId matches one coordinate from the selection table.
 - During scaffold-only creation, report origin GAV/version and actual sample paths/registrations as pending cleanup. Before accepting first business implementation, Spec/Plan must cover unused examples across the entire generated project, not only the feature's sample domain. Preserve required infrastructure and applied SQL history; no reference-only executable example may remain in production modules.
 - Do not start the application, write SQL, or run a downstream skill's codegen helper while creating the skeleton.
 

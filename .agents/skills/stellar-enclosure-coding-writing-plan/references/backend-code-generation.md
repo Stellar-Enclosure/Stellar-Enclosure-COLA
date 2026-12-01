@@ -37,7 +37,7 @@ Plans use formatVersion 2. Review the file inventory before apply: an existing p
 
 Generate supported repetitive backend scaffolding through that command. The model supplies generation configuration and business decisions, reviews its diff, and writes only business logic/custom queries not covered by templates. Do not add empty adapters, base classes or services merely to exercise a template.
 
-The intended initial profiles are native Light (single-module monolith), Web and Service. Agent is excluded. Existing traditional three-layer packages are preserved; never reinterpret “monolith” as permission to move a traditional project into Light DDD. A selected profile must match current POMs, packages and architecture checks. Open variants need explicit support and dependency verification, not silent fallback to native templates.
+The intended initial profiles are native Light (single-module monolith), Web and Service. Agent is excluded. Existing traditional three-layer packages are preserved; never reinterpret “monolith” as permission to move a traditional project into Light DDD. A selected profile must match current POMs, packages and architecture checks.
 
 ## CREATE-only scaffolding and later DDL changes
 
@@ -60,7 +60,7 @@ Order:
 
 Do not hand-write initial CREATE catalog types so the SQL will compile. Do not copy `.ftl` into the business project or edit a `.ftl` to fit one schema. In a Plan, name the inputs and expected outputs in prose and give the generator invocation inline; do not include generated source or configuration snippets. `CONFLICT` or `BLOCKED_TOOLING` stops that generator action; later ALTER work follows the agent-owned Plan instead.
 
-`agent`, every `-open` archetype, and an existing traditional three-layer tree are outside this generator. Their approved implementation uses their existing architecture, without pretending the native CLI supports them. Keep an existing traditional tree (Rule 11). Ask before moving that work onto native `light`, `web`, or `service`. A new business project is created by `stellar-enclosure-coding-create-new-module` from exactly one non-open archetype (`light`, `service`, `web`, or `agent`). Do not copy `source-projects` and do not write a module skeleton.
+`agent` and existing traditional three-layer projects are outside this generator. Their approved implementation uses their existing architecture, without pretending the native CLI supports them. Keep an existing traditional tree (Rule 11). Ask before moving that work onto native `light`, `web`, or `service`. A new business project is created by `stellar-enclosure-coding-create-new-module` from exactly one supported archetype (`light`, `service`, `web`, or `agent`). Do not copy `source-projects` and do not write a module skeleton.
 
 ## DDL input, selective output and change safety
 
@@ -97,9 +97,9 @@ Map these concerns to `MC-ARCH-001`, `MC-REUSE-001`, `MC-DEP-001`, `MC-MODEL-001
 
 - 禁止自行引入、升级或下载依赖、插件、注解处理器和生成器工具；BOM 已管理不等于授权。内部依赖新增也须有明确授权，已有明确批准不重复询问。
 - 现有依赖不足时阻断受影响工作，提交能力缺口、内部复用方案、引入坐标/版本/模块/传递影响和验证方案，由用户决定；不能先改 POM 再说明。
-- 已验证入口是当前 skill 内的 `scripts/stellar-enclosure-codegen.sh`；先解析 skill 绝对目录，再调用 `<skill-root>/scripts/stellar-enclosure-codegen.sh`，不能相对业务工程或 COLA 仓库根目录查找。该命令支持 `templates`、`plan`、`check`、`apply`、`recover`、`retire-legacy`。只对获准的 native Light/Web/Service 范围调用；先看计划摘要和冲突，再 apply。缺 classpath 返回 `BLOCKED_TOOLING`，不得下载依赖或手写替代模板。Agent、Open 和传统三层仍不支持。
+- 已验证入口是当前 skill 内的 `scripts/stellar-enclosure-codegen.sh`；先解析 skill 绝对目录，再调用 `<skill-root>/scripts/stellar-enclosure-codegen.sh`，不能相对业务工程或 COLA 仓库根目录查找。该命令支持 `templates`、`plan`、`check`、`apply`、`recover`、`retire-legacy`。只对获准的 native Light/Web/Service 范围调用；先看计划摘要和冲突，再 apply。缺 classpath 返回 `BLOCKED_TOOLING`，不得下载依赖或手写替代模板。Agent 和传统三层仍不支持。
 - native light/web/service 的 DDL 生成仅处理初始 `CREATE TABLE` 建表定义，独立业务事件可使用 `input.mode=event`；独立 `CREATE INDEX` 与种子 DML 不参与建模，索引和软删除唯一性由 agent 另行审核。`ALTER`、`DROP`、`COMMENT` 等结构变化由 agent 按获批 Spec/Plan 分析并修改代码，不能继续用生成器刷新旧产物。初始 `po`、`dao`、`mapper-xml`、`repo`、`domain-model`、`domain-query`、`command`、`query`、`result`、`converter`、`domain-service`、`domain-impl`、`manage`、`manage-impl`，以及 light/web 的 `controller` 由生成器写。`CONFLICT` 或 `BLOCKED_TOOLING` 时停止该次生成。不要把 `.ftl` 抄进业务工程，也不要为单份 Schema 改 `.ftl`。
-- 新业务项目由 `stellar-enclosure-coding-create-new-module` 从唯一的非 open archetype（`light`、`service`、`web`、`agent`）生成。不要复制 `source-projects`，不要手写模块骨架。已有传统三层保持现状；agent、open、传统三层按自身架构执行获批变更，不能假装 native 生成器支持它们。
+- 新业务项目由 `stellar-enclosure-coding-create-new-module` 从唯一支持的 archetype（`light`、`service`、`web`、`agent`）生成。不要复制 `source-projects`，不要手写模块骨架。已有传统三层保持现状；Agent 和传统三层按自身架构执行获批变更，不能假装 native 生成器支持它们。
 - 明确 Light/Web/Service、DDL 来源、逻辑表映射、输出根目录、精确产物范围；只生成 DAO 不得自动扩展到其他层。Agent 暂不支持，传统三层结构不迁移。
 - 重生成按基线/hash 管理，只更新未被人工修改的自有文件；不覆写自定义代码，不执行数据库 DDL，不自行添加依赖。
 - 仅写 Spec 或 Plan 时，在文档中记录生成器输入、产物和实施验证，可用只读的 `templates` 或已有配置的 `check` 取证。已授权预览时，CLI 的 `plan` 会在输出根写入 `.egon/codegen/plans/<plan-id>.json`，审查其摘要、文件清单与冲突。获准生成的执行 Step 审查计划后再 `apply`，并把日志列入 Step 文件范围。

@@ -13,7 +13,7 @@ For supported initial CREATE scaffolding or explicitly configured standalone inb
 
 For business work on a generated project, consume the effective Spec's §2.5 archetype-example inventory. Map every `EXAMPLE-*` and cleanup `REQ-*` to exact paths, registrations/resources/tests and ordered Steps before the first real-business feature is accepted. Cover all unused sample domains in that target project, not just the feature's files. Missing inventory requires a Spec amendment; no reference-only retention or unspecified final cleanup is allowed. Preserve evidenced real business/infrastructure and immutable applied SQL history.
 
-## Java / CQE effective contract (2026-09-22)
+## Java / CQE effective contract (2026-12-01)
 
 Read `references/egon-java-cqe-contract.md` after resource preflight for every Java task. Apply its POJO, enum, component/MP reuse, validation, soft-delete uniqueness, CQE delivery and source-grounded DDD checks in design, planning and final review. This is the latest user-directed contract; ordinary three-layer structure stays unchanged.
 
@@ -55,9 +55,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 
 `<skill-root>` is notation, not literal shell text: substitute the resolved absolute directory before executing the command. All bundled paths in this skill are relative to that directory and therefore start with `references/`, `assets/`, or `scripts/`; never resolve a bare filename relative to the repository root or the currently opened reference file. If the preflight reports a missing, escaping, ambiguous, or broken resource, stop before planning, report the exact diagnostic to the user, and repair/reinstall the skill. Do not continue with a partial skill or silently substitute an invented resource.
 
-## User-mandated Java rules — effective normative source
+## Historical Java rule source
 
-The following source rules are preserved exactly. They are mandatory and must be compiled into ordered files, change descriptions, checks, and Step commits. Read `references/user-mandated-java-rules.md` for the non-weakened planning contract.
+Apply the effective rules in `references/egon-java-cqe-contract.md` before the historical numbered source below. Keep rule IDs for design and audit evidence. Rules 2, 3, 4, 6 and 9 follow the effective contract where wording differs.
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -94,9 +94,9 @@ Do not translate, renumber, correct, shorten, or paraphrase this block. `referen
 16. Read `references/file-by-file-planning.md` completely. Every Step must state baseline/end state, test-first applicability, exact ordered files, validation working directory, commit paths, and one semantic outcome. Every file must include current repository evidence, dependencies/consumers, input/output/state mapping, error/edge behavior, the required change in prose, verification contribution, and after-file state.
 17. Before planning files, perform a Spec simplicity and implementation-necessity audit. Do not silently compile an unjustified API, parameter-preflight flow, class, layer, table, cache, job, dependency, or page into implementation. When the direct/reuse alternative satisfies the same requirements or the Spec lacks a necessity decision, return `REVISE`/`BLOCKED` with evidence and exact Spec sections; do not redesign inside the Plan.
 18. For every Java Plan, read `references/user-mandated-java-rules.md` and `references/java-spring-egon-coding-standards.md` completely. Before assigning files, prove exactly one allowed architecture profile from the current tree and selected Archetype, then build a reuse ledger covering Spring, Spring Boot Starters, Egon-COLA Components/common infrastructure, and module-local candidates. Do not plan a new dependency or custom replacement without a proven capability gap and approved impact.
-19. Every Step must list the applicable blocking `MC-*` IDs, and every affected Java file must state its standards impact. The change descriptions and validation must make semantic naming, every layer-handoff Validation/groups/normalization, exact Value-object record/ordinary class Lombok modeling, MapStruct/MapStructPlus with Egon `BaseConverter` for bidirectional conversion or `BaseForwardConverter` for irreversible projection, Bean names/injection/Qualifier propagation, `@Slf4j`, utilities, Jackson, `java.time`, configuration parity, and the mandatory approved pattern for each Complex business flow executable rather than aspirational.
+19. Every Step must list the applicable blocking `MC-*` IDs, and every affected Java file must state its standards impact. The change descriptions and validation must make semantic naming, single-boundary Validation/groups/normalization, exact Value-object record/ordinary class Lombok modeling, MapStruct/MapStructPlus with Egon `BaseConverter` for bidirectional conversion or `BaseForwardConverter` for irreversible projection, Bean names/injection/Qualifier propagation, `@Slf4j`, utilities, Jackson, `java.time`, configuration parity, and the mandatory approved pattern for each Complex business flow executable rather than aspirational.
 20. Complete every Manual Check row one by one in Chapter 12. An applicable row requires `PASS` and concrete repository/Plan evidence; an inapplicable row requires evidence-backed `N/A`. Any missing ID/evidence, `FAIL`, `BLOCKED`, `UNKNOWN`, or unresolved exception prohibits a PASS verdict.
-21. Apply `references/user-mandated-java-rules.md` literally. Chapter 4 must preserve ten independent rows using original numbering `1, 2, 3, 4, 5, 6, 7, 9, 10, 11`; every Step must contain `Literal Rules:` and every affected file `Literal rule enforcement:`. Mandatory wording may not be converted into “prefer/consider/when compatible.” A conflict returns to the Spec/user and blocks PASS.
+21. Apply the numbered checks in `references/user-mandated-java-rules.md` using the effective Java/CQE contract. Chapter 4 must preserve ten independent rows using original numbering `1, 2, 3, 4, 5, 6, 7, 9, 10, 11`; every Step must contain `Literal Rules:` and every affected file `Literal rule enforcement:`. Mandatory wording may not be converted into “prefer/consider/when compatible.” A conflict returns to the Spec/user and blocks PASS.
 22. A gate no existing repository command covers needs a scratch verification harness. Plan its creation under repository `scripts/work/` as `<plan-id>-<verb>.sh` — never in the `scripts/` top level, which is reserved for durable tools — and plan its disposition in the final Step: promote it into the repository's durable check suites, move it to the subsystem it actually guards, or delete it. Any harness left undetermined in `scripts/work/` blocks a `Ready` verdict.
 
 ## Target Spec and effective-design resolution
@@ -254,8 +254,8 @@ When changing this skill, first run the literal-rule preservation test (`scripts
 ## Constructor injection amendment (2026-10-13)
 
 For Spring dependency-injection constructors, explicitly declare `@Autowired` even when there is only one
-constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`;
-retain stable Bean names and every `@Qualifier`, including its propagation to generated constructor parameters.
+constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`.
+Retain stable Bean names. Use `@Qualifier` only for ambiguity or deliberate locking and verify its propagation when used.
 With multiple constructors, annotate only the intended DI constructor. Field injection remains forbidden.
 This rule does not apply to DTO/PO/exception/Domain value construction or `@ConfigurationProperties` constructor
 binding; `@Autowired` on a binding constructor changes its semantics. Verify the emitted constructor annotation

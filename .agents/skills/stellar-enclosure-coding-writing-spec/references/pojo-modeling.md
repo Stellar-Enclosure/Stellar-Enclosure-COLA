@@ -65,7 +65,7 @@ For every proposed object, record:
 - persistence or protocol mapping when applicable;
 - why a separate class is necessary, or which existing class is safely reused;
 - conversion owner when mapping is necessary;
-- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Only immutable value objects may use `record`; see `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
+- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Immutable value objects and carriers can use `record`. Preserve existing immutable DTO/Command/Query/Result records. See `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
 - MapStruct/MapStructPlus mapping and mandatory `BaseConverter<S,T>` / `BaseForwardConverter<S,T>` integration for every new affected Converter;
 - requirement IDs.
 

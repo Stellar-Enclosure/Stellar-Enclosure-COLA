@@ -1,9 +1,9 @@
 ---
 name: stellar-enclosure-coding-create-new-module
-description: 生成一个非 open Egon-COLA Maven 业务项目（light、service、web 或 agent），或设计/创建用户明确要求的外层 Maven reactor。用于脚手架创建与初始 parent/BOM 关系，不用于已有业务实施、open archetype 或前端脚手架。
+description: 生成一个 Egon-COLA Maven 业务项目（light、service、web 或 agent），或设计/创建用户明确要求的外层 Maven reactor。用于脚手架创建与初始 parent/BOM 关系，不用于已有业务实施或前端脚手架。
 ---
 
-# 用非 open archetype 生成业务项目
+# 用 Egon-COLA archetype 生成业务项目
 
 > 本文件是 `SKILL.md` 的全中文审核镜像，不是自动发现入口。修改任一版本时必须同步另一版本。选型表只在 `references/archetype-selection.md`。
 
@@ -35,11 +35,10 @@ description: 生成一个非 open Egon-COLA Maven 业务项目（light、service
 - 不复制 `source-projects`。
 - 不改 `definitions` 或 `.generated`。
 - generate 失败时不手写生成项目的 `pom.xml`、包或模块骨架。用户明确要求的外层纯聚合 `pom.xml` 按 `references/multi-project-parent.md` 单独处理。
-- 不选择、也不改名 `-open` archetype。
 - 用户没要求时，不把项目加进外层 reactor POM。单纯聚合不修改生成项目的 `<parent>`。
 - 不启动进程、数据库或浏览器。
 
-native `light`、`web`、`service` 的初始 CREATE 建表使用后续 Spec/Plan/Execute skill 内置的 codegen helper；本创建 skill 不包含、也不运行该 helper。之后的 ALTER 等结构变更由 agent 按获批 Plan 修改代码。`agent` 是合法的非 open archetype，但不在生成器范围内；不要为它编造持久化模板。
+native `light`、`web`、`service` 的初始 CREATE 建表使用后续 Spec/Plan/Execute skill 内置的 codegen helper；本创建 skill 不包含、也不运行该 helper。之后的 ALTER 等结构变更由 agent 按获批 Plan 修改代码。`agent` 是支持的 archetype，初始 CRUD 生成器仅服务 Light、Service、Web。
 
 ## 示例与首次业务请求
 

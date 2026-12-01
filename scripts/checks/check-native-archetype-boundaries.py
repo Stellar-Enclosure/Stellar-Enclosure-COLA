@@ -17,6 +17,14 @@ REQUIRED = {"stellar-enclosure-component-rpc-starter", "stellar-enclosure-tiansh
             "stellar-enclosure-yuheng-starter-openapi-webmvc"}
 RETIRED_DEPENDENCIES = {"stellar-enclosure-component-rpc-tianshu-adapter",
                         "stellar-enclosure-tianshu-http-registration-starter"}
+OUTBOX_STARTER = "stellar-enclosure-component-transactional-outbox-starter"
+OUTBOX_FAMILIES = {"light", "service", "web"}
+OUTBOX_FRAMEWORK = re.compile(r"\btop\.egon\.cola\.component\.outbox\.")
+DEFERRED_OUTBOUND = re.compile(
+    r"\b(?:afterCommit|executeAfterCommit)\s*\(\s*\(\s*\)\s*->\s*\{?\s*"
+    r"(?:\w*EventService|eventService|mqMessageService|transactionalOutbox)\s*\."
+)
+DIRECT_RABBIT_SEND = re.compile(r"\brabbitTemplate\s*\.\s*(?:convertAndSend|send)\s*\(")
 # Each native family owns its contract artifact; the shared artifacts and their Java root are retired.
 RETIRED = re.compile(r"top\.egon\.cola\.(?:organization|evaluation)\.facade\b|egon-cola-(?:organization|evaluation)-facade\b")
 FROZEN_WIRE = re.compile(r"^\s*package\s+top\.egon\.cola\.(?:organization|evaluation)\.facade\.rpc\.v1\s*;\s*$",
@@ -71,6 +79,34 @@ def java_identity_violations(relative, contents, family):
     return failures
 
 
+def outbox_java_violations(relative, contents):
+    """Keep Outbox in Infrastructure and reject the former deferred send paths."""
+    _, source_root, java_path = ("/" + relative.as_posix()).partition("/src/main/java/")
+    if not source_root:
+        return []
+    packages = Path(java_path).parts[:-1]
+    failures = []
+    if any(layer in packages for layer in ("domain", "application", "facade")) and "adapter" not in packages:
+        if OUTBOX_FRAMEWORK.search(contents):
+            failures.append(f"{relative}: Outbox framework dependency outside Infrastructure")
+    if "executor" in packages and "command" in packages and DEFERRED_OUTBOUND.search(contents):
+        failures.append(f"{relative}: outbound business event deferred until after commit")
+    delivery_handler = re.search(r"\b(?:implements\s+DeliveryHandler|extends\s+RabbitDeliveryHandler)\b", contents)
+    if "infrastructure" in packages and "mq" in packages and not delivery_handler and DIRECT_RABBIT_SEND.search(contents):
+        failures.append(f"{relative}: direct RabbitTemplate send bypasses the Outbox delivery handler")
+    return failures
+
+
+def outbox_dependency_violations(relative, dependency, family):
+    owner = Path("pom.xml") if family == "light" else Path(
+        f"stellar-enclosure-source-{family}-infrastructure/pom.xml")
+    if relative != owner:
+        return [f"{relative}: Outbox starter belongs to {owner}"]
+    if dependency.find("m:version", NS) is not None or dependency.findtext("m:scope", "compile", NS) != "compile":
+        return [f"{relative}: declare Outbox as a version-managed compile dependency"]
+    return []
+
+
 def self_test():
     domain = Path("fixture-domain/src/main/java/example/domain/Order.java")
     adapter = Path("fixture-adapter/src/main/java/example/adapter/facade/Orders.java")
@@ -83,13 +119,30 @@ def self_test():
     assert retired_violations(adapter, "import top.egon.cola.organization.facade.Order;")
     assert not retired_violations(adapter, "top.egon.cola.organization.facade.rpc.v1.UserService/GetUser")
     assert retired_violations(adapter, "top.egon.cola.organization.facade.rpc.v1.UserService/UnknownMethod")
-    print("PASS: domain framework/security, raw identity and frozen wire boundary fixtures")
+    command = Path("src/main/java/example/application/user/executor/command/CreateUserCmdExe.java")
+    publisher = Path("src/main/java/example/infrastructure/mq/OutboxMessageService.java")
+    assert outbox_java_violations(command, "import top.egon.cola.component.outbox.api.TransactionalOutbox;")
+    assert outbox_java_violations(command, "OrganizationTransactionHooks.afterCommit(() -> eventService.publish(event));")
+    assert not outbox_java_violations(command, "TransactionHooks.afterCommit(() -> cache.evict(key));")
+    assert not outbox_java_violations(command, "eventService.publish(event);")
+    assert outbox_java_violations(publisher, "rabbitTemplate.convertAndSend(exchange, key, event);")
+    assert not outbox_java_violations(publisher, "transactionalOutbox.enqueue(OutboxMessage.builder().build());")
+    dependency = ET.Element("dependency")
+    assert not outbox_dependency_violations(Path("pom.xml"), dependency, "light")
+    assert outbox_dependency_violations(Path("pom.xml"), dependency, "service")
+    assert not outbox_dependency_violations(
+        Path("stellar-enclosure-source-web-infrastructure/pom.xml"), dependency, "web")
+    ET.SubElement(dependency, "{" + NS["m"] + "}version").text = "0.0.1"
+    assert outbox_dependency_violations(Path("pom.xml"), dependency, "light")
+    print("PASS: domain framework/security, raw identity, frozen wire and Outbox boundary fixtures")
 
 
 def check(family):
     source = ROOT / "source-projects" / ("stellar-enclosure-source-" + family)
     failures = []
     dependencies = set()
+    outbox_owners = []
+    outbox_enqueue = False
     inspected = 0
     for path in sorted(source.rglob("*")):
         if not path.is_file() or "target" in path.relative_to(source).parts:
@@ -103,6 +156,9 @@ def check(family):
                 dependencies.add(artifact)
                 if group == "top.egon" and artifact in RETIRED_DEPENDENCIES:
                     failures.append(f"{relative}: retired dependency {group}:{artifact}")
+                if family in OUTBOX_FAMILIES and group == "top.egon" and artifact == OUTBOX_STARTER:
+                    outbox_owners.append(relative)
+                    failures.extend(outbox_dependency_violations(relative, dependency, family))
                 if group.startswith(("org.apache.dubbo", "org.springframework.cloud", "com.alibaba.cloud", "org.springdoc")):
                     failures.append(f"{relative}: forbidden direct dependency {group}:{artifact}")
             failures.extend(retired_violations(relative, path.read_text(encoding="utf-8")))
@@ -115,12 +171,22 @@ def check(family):
                 failures.append(f"{relative}:{contents[:match.start()].count(chr(10)) + 1}: {match.group().strip()}")
             failures.extend(java_identity_violations(relative, contents, family))
             failures.extend(retired_violations(relative, contents))
+            if family in OUTBOX_FAMILIES and path.suffix == ".java":
+                failures.extend(outbox_java_violations(relative, contents))
+                if "/src/main/java/" in "/" + relative.as_posix() and "infrastructure" in relative.parts:
+                    if OUTBOX_FRAMEWORK.search(contents) and re.search(r"\b\w+\s*\.\s*enqueue\s*\(", contents):
+                        outbox_enqueue = True
             if path.name.startswith("bootstrap"):
                 failures.append(f"{relative}: retired bootstrap configuration")
     required = REQUIRED if family != "agent" else (REQUIRED - {"stellar-enclosure-component-rpc-starter"}) | {"stellar-enclosure-tianquan-jianshen-starter"}
     missing = required - dependencies
     if missing:
         failures.append(f"missing native dependencies: {', '.join(sorted(missing))}")
+    if family in OUTBOX_FAMILIES:
+        if len(outbox_owners) != 1:
+            failures.append(f"expected one direct Outbox starter dependency, found {len(outbox_owners)}")
+        if not outbox_enqueue:
+            failures.append("missing Infrastructure call to TransactionalOutbox.enqueue")
     if failures:
         for failure in failures:
             print(f"FAIL {family}: {failure}", file=sys.stderr)

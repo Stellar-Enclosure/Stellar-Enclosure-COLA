@@ -11,13 +11,13 @@ When an authorized approach satisfies the accepted intent and required checks, c
 
 ## Dependency approval and backend template generation
 
-After resource preflight, read `references/backend-code-generation.md` for Java dependency decisions or DDL/CRUD scaffolding. Choose a compliant local solution or existing component/build path when available. Apply the dependency introduction gate only when the remaining compliant path requires an unauthorized dependency change. Reuse applicable approvals, including dependency changes covered by the authorized baseline. For supported templates use the verified generator at scripts/stellar-enclosure-codegen.sh. On native light, web, and service, it writes initial CREATE-based scaffolding or explicitly configured standalone inbound events. Implement later structural changes such as ALTER under the effective Plan. Create a new business project through stellar-enclosure-coding-create-new-module using a non-open archetype. After each such apply, or after a plan that is the last authorized generator action, append the classpath SQL journal required by references/backend-code-generation.md.
+After resource preflight, read `references/backend-code-generation.md` for Java dependency decisions or DDL/CRUD scaffolding. Choose a compliant local solution or existing component/build path when available. Apply the dependency introduction gate only when the remaining compliant path requires an unauthorized dependency change. Reuse applicable approvals, including dependency changes covered by the authorized baseline. For supported templates use the verified generator at scripts/stellar-enclosure-codegen.sh. On native light, web, and service, it writes initial CREATE-based scaffolding or explicitly configured standalone inbound events. Implement later structural changes such as ALTER under the effective Plan. Create a new business project through stellar-enclosure-coding-create-new-module using one supported archetype. After each such apply, or after a plan that is the last authorized generator action, append the classpath SQL journal required by references/backend-code-generation.md.
 
 For native CRUD, `backend-crud` uses the full Repository → Domain Service → CQERS Exe → Manage → Controller chain where that profile supports HTTP. Check `EgonModel` fields in DDL and keep them inherited in PO. A v1 or stale plan and unmanaged files block apply; use the v2 generator plan and review the exact file list.
 
 For generated-project business work, reconcile the effective Spec §2.5 inventory with the Plan before editing. Execute each `EXAMPLE-*` Delete/Replace in its owning Step, including unused domains outside the first feature; before first-business acceptance and final audit, prove no unused executable example or incoming reference remains across target modules. Missing cleanup scope requires a Spec/Plan amendment, not improvised deletion. Retain only evidenced real business, required infrastructure and immutable applied history; preserve user work and correct applied schemas only with a new DDL version.
 
-## Java / CQE effective contract (2026-09-22)
+## Java / CQE effective contract (2026-12-01)
 
 Read `references/egon-java-cqe-contract.md` after resource preflight for every Java task. Apply its POJO, enum, component/MP reuse, validation, soft-delete uniqueness, CQE delivery and source-grounded DDD checks in design, planning and final review. This is the latest user-directed contract; ordinary three-layer structure stays unchanged.
 
@@ -57,9 +57,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 
 Replace `<skill-root>` with the resolved absolute directory. Bundled resources must use skill-root-relative `references/` or `scripts/` paths. If preflight reports a missing, escaping, ambiguous, or broken resource, diagnose and restore verified resources before using them. If that is unavailable, report the exact diagnostic and block dependent work.
 
-## User-mandated Java rules — effective normative source
+## Historical Java rule source
 
-The following rules are preserved exactly and are mandatory at coding, Step, commit, and final-audit gates. Read `references/user-mandated-java-rules.md` for the concrete inspection contract.
+Apply the effective rules in `references/egon-java-cqe-contract.md` before the historical numbered source below. Keep rule IDs for design and audit evidence. Rules 2, 3, 4, 6 and 9 follow the effective contract where wording differs.
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -134,9 +134,9 @@ Pending -> In Progress -> Verified -> Committed
 16. Adjust the remaining schedule autonomously when prerequisites, binding order constraints, validation, rollback, and separate commits are preserved. A Step number alone does not create a dependency. Record the effective order and reason in the Plan or Step record for a frozen Plan. Park a blocked Step while independent Steps with satisfied prerequisites proceed when the candidates and evidence can be isolated.
 17. Every coding Step has a blocking Manual Check. At Step lock, enumerate all applicable stable `MC-*` IDs from `references/java-spring-egon-coding-standards.md`; before commit, evaluate each row manually with concrete diff/path/symbol/command evidence. `MC-SCOPE-001` and `MC-TEST-001` always apply.
 18. A Step cannot become `Verified` or be committed as complete while any applicable Manual Check is `FAIL`, `BLOCKED`, `UNKNOWN`, missing, lacks evidence, or has an unresolved exception. Evidence-backed `N/A` is allowed only when the concern is truly outside the Step.
-19. For touched Java code, enforce semantic type suffixes, Jakarta/Spring Validation and groups at every affected handoff, approved normalization, the exact value-object record/ordinary class Lombok classification, MapStruct/MapStructPlus plus the appropriate Egon converter base, `@Slf4j`, explicit Bean names, qualified Lombok constructor injection, approved utilities, Jackson, `java.time`, configuration-profile parity, and an appropriate design pattern for every Complex business flow. Do not perform unrelated broad cleanup.
-20. Apply `references/user-mandated-java-rules.md` literally. At Step lock and before commit, execute separate Rule 1, 2, 3, 4, 5, 6, 7, 9, 10, and 11 rows. Rule 11 always applies. No rule may be collapsed into a generic Manual Check assertion, changed to preference language, or waived because tests pass.
-21. Ordinary POJOs retain the required Lombok baseline. Every new affected Converter must use MapStruct/MapStructPlus plus Egon `BaseConverter` for bidirectional mappings or `BaseForwardConverter` for irreversible projections. Diagnose constructor, framework, and converter conflicts and use a compliant resolution when available. Validate every affected layer handoff and implement the effective Plan's pattern for every Complex business flow.
+19. For touched Java code, enforce semantic type suffixes, Jakarta/Spring Validation and groups at each owning input entry, approved normalization, the immutable record and mutable class Lombok classification, MapStruct/MapStructPlus plus the appropriate Egon converter base, `@Slf4j`, explicit Bean names, Lombok constructor injection with qualifiers where needed, approved utilities, Jackson, `java.time`, configuration-profile parity, and an appropriate pattern where an evidenced variation warrants one. Do not perform unrelated broad cleanup.
+20. Apply the numbered checks in `references/user-mandated-java-rules.md` using the effective Java/CQE contract. At Step lock and before commit, execute separate Rule 1, 2, 3, 4, 5, 6, 7, 9, 10, and 11 rows. Rule 11 always applies. No rule may be collapsed into a generic Manual Check assertion, changed to preference language, or waived because tests pass.
+21. Ordinary POJOs retain the required Lombok baseline. Every new affected Converter must use MapStruct/MapStructPlus plus Egon `BaseConverter` for bidirectional mappings or `BaseForwardConverter` for irreversible projections. Diagnose constructor, framework, and converter conflicts and use a compliant resolution when available. Validate every owning input entry and implement the effective Plan's pattern for every Complex business flow.
 
 ## Per-Step execution workflow
 
@@ -264,7 +264,7 @@ Never claim full completion when any effective requirement is `Partial`, `Not sa
 | Passing final audit by summarizing Manual Checks in one sentence | Re-run and record all stable IDs individually against the final commits/tree |
 | Replacing the exact numbered rules with a general coding-standard summary | Restore the verbatim source and re-run every effective Rule row independently |
 | Tests pass while an ordinary class lacks the required Lombok baseline or a Converter bypasses its required Egon base | Repair Rule 3 compliance and rerun the checks before completing the Step |
-| Only Controller input is validated | Add and verify Validation/groups at every affected layer handoff before commit |
+| A separate system entry bypasses validation or the same input is checked twice | Select one owning validation boundary for each input contract and verify the actual successful and rejected paths. |
 | Complex business logic remains `if/else` or `switch` | Implement the effective design-pattern participants and tests before commit |
 | A required test starts a service | Check its effects and run a bounded isolated fixture when covered by the task. Apply the blocker criteria if essential evidence depends on an unavailable external environment. |
 | Sending ALTER to the CREATE-only generator, or hand-finishing a CREATE generator conflict | Follow the agent-owned ALTER Plan. For initial CREATE, diagnose `CONFLICT` or `BLOCKED_TOOLING` and recover the verified generator path when possible. |
@@ -277,8 +277,8 @@ When changing this skill, run `scripts/test_user_mandated_java_rules.py`, `scrip
 ## Constructor injection amendment (2026-10-13)
 
 For Spring dependency-injection constructors, explicitly declare `@Autowired` even when there is only one
-constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`;
-retain stable Bean names and every `@Qualifier`, including its propagation to generated constructor parameters.
+constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`.
+Retain stable Bean names. Use `@Qualifier` only for ambiguity or deliberate locking and verify its propagation when used.
 With multiple constructors, annotate only the intended DI constructor. Field injection remains forbidden.
 This rule does not apply to DTO/PO/exception/Domain value construction or `@ConfigurationProperties` constructor
 binding; `@Autowired` on a binding constructor changes its semantics. Verify the emitted constructor annotation

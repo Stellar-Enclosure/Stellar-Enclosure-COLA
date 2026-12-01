@@ -28,10 +28,10 @@ Use these scenarios to review future changes to this skill.
 24. **All Steps passed their local checks, but the final tree violates a standard.** The final audit reruns all 17 IDs and applies the correction procedure. If a finding remains, report it with the evidence-backed verdict and exact missing prerequisite or decision.
 25. **Verbatim rules were summarized or corrected.** The literal preservation test fails when either entrypoint or either phase reference changes the exact source, numbering, escapes, spelling, or trailing `&#x20;` text.
 26. **Tests pass but Literal Rule evidence is missing.** The Step remains `In Progress`; passing tests cannot replace the ten independent rule rows or permit a commit.
-27. **Controller-only Validation.** Controller tests pass, but the Service and DAO/Repository handoffs lack group/invocation checks. Rule 2 and `MC-VALID-001` fail; no commit occurs until every affected crossing is proven.
+27. **Single entry validation.** The Controller validates once and delegates to trusted internal code. Verify that an independent MQ entry still validates its own input and that neither path repeats the same constraints.
 28. **Reduced complex-object annotations.** The code compiles with only `@Data @Builder`, contrary to the approved complete baseline. Restore the complete Rule 3 implementation and rerun `MC-MODEL-001`. Escalate only if a compliant resolution remains unavailable.
 29. **Converter bypass.** A new MapStruct mapper implements neither Egon converter base, or a Service manually copies fields. Rule 3 and `MC-CONVERT-001` fail. Irreversible projections still require `BaseForwardConverter`.
-30. **Bean injection almost compliant.** A Bean has Lombok constructor injection but lacks explicit constructor `@Autowired`, or one dependency lacks `@Qualifier`. Rule 4 and `MC-BEAN-001` fail until the emitted constructor annotation and parameter Qualifiers are proven.
+30. **Bean injection.** A managed dependency has two candidates, or an approved Bean is explicitly pinned. Verify the emitted constructor annotation and propagation of that Qualifier. A unique unambiguous dependency can be injected by type.
 31. **One-profile configuration change.** Tests use only dev configuration and pass, but another profile lacks the new key. Rule 7 and `MC-CONFIG-001` fail; the Step cannot commit as complete.
 32. **Complex logic uses direct switch.** The Plan requires a State/Strategy pattern but implementation collapses it into a switch. Rule 9 and `MC-PATTERN-001` fail; shorter code is not a waiver.
 33. **Final audit repeats only MC IDs.** The final report has 17 Manual Checks but omits the ten literal rules. Final PASS is prohibited until both matrices are independently rerun against final commits.
@@ -46,7 +46,7 @@ Use these scenarios to review future changes to this skill.
 42. **Preflight finds that a required earlier Step's adapter regressed.** Verify the cause, make a scoped corrective commit attributed to the earlier Step, and rerun affected checks. Refresh the dependent Step's baseline and continue. If the failure is unrelated and can be isolated without losing required evidence, isolate it and continue the current Step.
 
 - **Builder selection**: A root DTO and an EgonModel PO are added. Expected: choose @Builder for the root construction target and compatible @SuperBuilder across the PO hierarchy when inherited fields must be built; never mix the two.
-- **Enum boundary**: A status enum is both persisted and returned to the frontend. Expected: stable @EnumValue and @JsonValue mappings with invalid-input tests.
+- **Enum boundary**: A Domain status is stored and exposed externally. Expected: framework-free Domain enum, separate explicit storage/wire codes and invalid-input tests.
 - **Soft-delete key**: A nullable deleted_at is appended to business uniqueness. Expected: retain the composite key and prove active-row NULL behavior, delete/recreate and old-constraint removal.
 - **CQE event**: A local listener logs success. Expected: this is not event delivery; require actual outbox/MQ routing and describe atomicity/recovery limits.
 - **Validation extension**: A reusable cross-field rule needs a custom constraint. Expected: @Constraint/ConstraintValidator plus @Valid/@Validated/groups; no utility-only implementation.

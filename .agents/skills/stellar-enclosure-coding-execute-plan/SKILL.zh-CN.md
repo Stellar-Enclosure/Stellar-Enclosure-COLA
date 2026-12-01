@@ -8,13 +8,13 @@
 
 ## 依赖审批与后端模板生成
 
-资源预检后，Java 依赖决策或 DDL/CRUD 模板任务读取 `references/backend-code-generation.md`。有合规的局部实现、现有组件或构建路径时直接采用。只有剩余合规路径必须修改尚未授权的依赖时，才触发引入审批。沿用已有授权，包括已获授权基线涵盖的依赖变更。已支持的模板使用已验证的 scripts/stellar-enclosure-codegen.sh。native light、web、service 支持初始 CREATE 建表和显式配置的独立入站事件生成。ALTER 等后续结构变更按有效 Plan 实现。新业务项目由 stellar-enclosure-coding-create-new-module 使用非 open archetype 创建。每次 apply 成功后，或本次只授权到 plan 时，按 references/backend-code-generation.md 追加 classpath SQL 日志。
+资源预检后，Java 依赖决策或 DDL/CRUD 模板任务读取 `references/backend-code-generation.md`。有合规的局部实现、现有组件或构建路径时直接采用。只有剩余合规路径必须修改尚未授权的依赖时，才触发引入审批。沿用已有授权，包括已获授权基线涵盖的依赖变更。已支持的模板使用已验证的 scripts/stellar-enclosure-codegen.sh。native light、web、service 支持初始 CREATE 建表和显式配置的独立入站事件生成。ALTER 等后续结构变更按有效 Plan 实现。新业务项目由 stellar-enclosure-coding-create-new-module 使用一个受支持的 archetype 创建。每次 apply 成功后，或本次只授权到 plan 时，按 references/backend-code-generation.md 追加 classpath SQL 日志。
 
 生成基础 CRUD 时按 Repository → Domain Service → CQERS Exe → Manage → Controller 完整链路选择 `backend-crud`；只在支持 HTTP 的 Light/Web profile 生成 Controller，Service 不生成 HTTP。DDL 中通用列需要校验，PO 通过 `EgonModel` 继承，不重复声明。v1/过期计划和无归属文件阻断 apply；使用 v2 生成器计划并审查准确文件清单。
 
 生成项目的业务工作在编辑前核对有效 Spec §2.5 清单与 Plan。每个 `EXAMPLE-*` 的 Delete/Replace 在所属 Step 落实，包括首个功能以外的未使用样例域；首个业务验收及最终审核前，证明目标全部模块无未使用的可执行样例或引用链。清理范围缺失须补 Spec/Plan，不能临时猜测删除。只保留有证据的真实业务、必要基础设施和不可变的已应用历史；保留用户改动，已应用 Schema 仅新增纠正版本。
 
-## Java / CQE effective contract (2026-09-22)
+## Java / CQE effective contract (2026-12-01)
 
 Read `references/egon-java-cqe-contract.md` after resource preflight for every Java task. Apply its POJO, enum, component/MP reuse, validation, soft-delete uniqueness, CQE delivery and source-grounded DDD checks in design, planning and final review. This is the latest user-directed contract; ordinary three-layer structure stays unchanged.
 
@@ -54,9 +54,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 
 必须用解析后的绝对目录替换 `<skill-root>`。内置资源使用相对 Skill 根的 `references/` 或 `scripts/` 路径。预检报告缺失、越界、歧义或本地链接失效时，先诊断并恢复经验证的资源。无法恢复时，报告准确诊断并阻塞依赖该资源的工作。
 
-## 用户强制 Java 规则——逐字规范源
+## Java 规则历史原文
 
-以下规则逐字保留，在编码、Step、提交和最终审核门禁中都属于强制要求。具体检查契约见 `references/user-mandated-java-rules.zh-CN.md`。
+以 `references/egon-java-cqe-contract.md` 为生效规则。下列历史编号与原文用于追溯，设计及审计继续使用编号。第 2、3、4、6、9 条与生效规则冲突时按生效规则执行。
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -131,9 +131,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 16. 在保留前置依赖、约束性顺序、验证、回滚和独立提交的前提下，自主调整剩余调度。Step 编号本身不能形成依赖。在 Plan 记录有效顺序和理由，Plan 冻结时记入 Step 记录。候选及证据可以隔离时，保留真正阻塞的 Step，推进前置已满足的独立 Step。
 17. 每个 Coding Step 都有阻断型 Manual Check。锁定 Step 时，从 `references/java-spring-egon-coding-standards.zh-CN.md` 枚举全部适用稳定 `MC-*`；提交前逐项用具体 Diff/路径/符号/命令证据人工校验。`MC-SCOPE-001` 与 `MC-TEST-001` 始终适用。
 18. 只要任一适用 Manual Check 为 `FAIL`、`BLOCKED`、`UNKNOWN`、缺失、无证据或例外未关闭，Step 就不能到 `Verified`，也不能按完成提交。只有关注点真实不在 Step 范围时才允许有证据的 `N/A`。
-19. 触达 Java 代码必须执行语义后缀、每个受影响交接的 Jakarta/Spring Validation 与 Group、获批规范化、不可变值对象 record 与普通 class 的 Lombok 分类、MapStruct/MapStructPlus 与适用的 Egon Converter 基类、`@Slf4j`、显式 Bean 名、带 Qualifier 的 Lombok 构造注入、获准工具、Jackson、`java.time`、多环境配置一致性，以及每个 Complex 业务 Flow 适用的设计模式；不能借机大范围清理。
-20. 必须逐字执行 `references/user-mandated-java-rules.zh-CN.md`。锁定 Step 和提交前分别执行 Rule 1、2、3、4、5、6、7、9、10、11，Rule 11 始终适用。禁止把规则压缩成泛化 Manual Check、改成建议或因测试通过而豁免。
-21. 普通 POJO 必须保留强制 Lombok 基线。每个新增受影响 Converter 必须使用 MapStruct/MapStructPlus，双向映射使用 Egon `BaseConverter`，不可逆投影使用 `BaseForwardConverter`。诊断构造器、框架或 Converter 冲突，存在合规解法时直接修复。校验每个受影响的层间交接，每个 Complex 业务 Flow 落地有效 Plan 中的模式。
+19. 触达 Java 代码必须执行语义后缀、每个选定入口的单次 Jakarta/Spring Validation 与 Group、获批规范化、不可变值对象 record 与普通 class 的 Lombok 分类、MapStruct/MapStructPlus 与适用的 Egon Converter 基类、`@Slf4j`、显式 Bean 名、带 Qualifier 的 Lombok 构造注入、获准工具、Jackson、`java.time`、多环境配置一致性，以及适用于实际变化点的设计模式；不能借机大范围清理。
+20. 按生效 Java/CQE 规范执行 `references/user-mandated-java-rules.zh-CN.md` 的编号检查。锁定 Step 和提交前分别执行 Rule 1、2、3、4、5、6、7、9、10、11，Rule 11 始终适用。禁止把规则压缩成泛化 Manual Check、改成建议或因测试通过而豁免。
+21. 普通 POJO 保留准确的 Lombok 基线，新增 Converter 复用 MapStruct/MapStructPlus 确切基类。碰到构造器或框架冲突时按当前规范解决。每组输入约束由一个入口校验。业务抽象由实际边界或变化点决定。
 
 ## 单个 Step 的执行流程
 
@@ -214,7 +214,7 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 6. 审核非目标和范围边界，确认没有意外增加行为、依赖、迁移或无关重构。
 7. 确认每个 Plan Step 都有已核验的提交或基线证据，且每个必需文件和验证门禁均有交代。
 8. 处置执行期间新建的每一个临时验收 harness：升格进长期检查集、并入它实际守护的子系统，或删除，并逐个报告所选结果。仓库 `scripts/work/` 中留有未判定脚本即是一项发现，绝不能当作静默通过。
-9. 针对最终 Tree 和 Delivery Commit 重新执行十个原始 Literal Rule 与全部 17 项 Manual Check。适用行必须 `PASS`，每个 `N/A` 要有证据与原因，Rule 11 和 `MC-BLOCKER-001` 必须通过并与全部发现一致。
+9. 针对最终 Tree 和 Delivery Commit 重新执行十个生效编号要求 与全部 17 项 Manual Check。适用行必须 `PASS`，每个 `N/A` 要有证据与原因，Rule 11 和 `MC-BLOCKER-001` 必须通过并与全部发现一致。
 10. 报告全部 `Partial`、`Not satisfied`、`Runtime unverified`、失败/阻断 Literal Rule、Manual Check 和静默例外尝试及其证据、影响和建议下一步。
 
 最终审核发现可以在已确认原意内修复的缺口时，在 Plan 记录发现和最小纠正 Step。Plan 冻结时记入审核的执行记录。按 Step 门禁执行，有仓库改动时形成独立纠正提交。刷新审查基线，对纠正后的交付版本重跑受影响的需求检查与最终门禁。剩余缺口按“失败与阻塞处理”处置。
@@ -257,9 +257,9 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 | 没有当前 Spring/Egon/模块复用证明就新增依赖/Helper | 重新核对现有能力，有合规局部解法时直接采用。无法避免引入未授权依赖时才触发审批。 |
 | 执行中创建混合分包 Tree | 在已有传统或准确 Archetype 形态内实现，有证据支持时局部修订 Plan |
 | 最终审核用一句话概括 Manual Check | 针对最终 Commit/Tree 逐项重新执行并记录全部稳定 ID |
-| 用一般编码规范摘要替代准确编号规则 | 恢复逐字源，逐项重新执行全部原始 Rule |
+| 用一般编码规范摘要替代准确编号规则 | 保留原编号并逐项重新执行当前生效规则 |
 | 测试通过但普通 class 缺必要 Lombok 基线，或 Converter 绕过适用的 Egon 基类 | 修复 Rule 3 合规性并重跑检查后才完成 Step |
-| 只校验 Controller 输入 | 提交前增加并验证每个受影响层间交接的 Validation/Group |
+| 独立入口绕过校验，或同一输入被多个层重复校验 | 选定单一校验入口，覆盖相应分组、调用、错误和测试 |
 | Complex 业务仍为 `if/else` 或 `switch` | 提交前实现有效模式的参与者和测试 |
 | 必需测试会启动服务 | 检查实际影响，任务授权涵盖时运行有界的隔离夹具。关键证据依赖不可用的外部环境时，按阻塞条件处理。 |
 | 将 ALTER 交给只支持 CREATE 的生成器，或手写补完 CREATE 生成冲突 | ALTER 按 agent-owned Plan 实施。初始 CREATE 诊断 `CONFLICT` 或 `BLOCKED_TOOLING`，可恢复时继续用已验证的生成器。 |
@@ -272,7 +272,7 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 ## 构造器注入补充规则（2026-10-13）
 
 Spring 依赖注入构造器即使只有一个，也统一显式声明 `@Autowired`。保留 final 依赖字段，采用
-`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；具名 Bean、每个 `@Qualifier` 和构造参数复制配置保持。
+`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；保留稳定 Bean 名。需要消歧或明确绑定时，使用 `@Qualifier` 并验证其传播到构造参数。
 多个构造器时，仅标注实际用于依赖注入的构造器。字段注入仍禁止。
 DTO、PO、异常、纯 Domain 值对象构造和 `@ConfigurationProperties` 构造绑定不适用本规则；给绑定构造器
 添加 `@Autowired` 会改变绑定语义。验证实际生成构造器的注解和参数 Qualifier，不能只检查 Lombok 文本。

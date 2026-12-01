@@ -1,10 +1,12 @@
 # 用户强制 Java 规则与执行门禁
 
-Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
+Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
 
 本参考在编码前、每个 Step、每次提交前和最终审核中都具有强制性。下方源区块逐字保留。测试全绿不能豁免任何逐字规则。
 
 ## 逐字规范源
+
+以 `references/egon-java-cqe-contract.md` 为生效规则。下列历史编号与原文用于追溯，设计及审计继续使用编号。第 2、3、4、6、9 条与生效规则冲突时按生效规则执行。
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -35,13 +37,9 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modelin
 
 Archetype 与 code-gen 使用同一命名契约：纯协议入参使用 `*DTO`，读写意图使用 `*Query`/`*Command`，应用/协议输出保留 `*Result`/`*PageResult`（展示输出保留 `*VO`）。不新增项目自有 `*Request`/`*Response` 载体，不因后缀重复建类；保留框架/第三方契约、生成的协议类型（包括 Protobuf 消息）及范围外存量 API。生成 Java 路径必须匹配声明包与公开类型，编译、模板哈希和 `CLEAN` 不能替代该契约。
 
-## 规则 2——检查每个受影响层间交接
+## 规则 2——每组输入约束只校验一次
 
-Repository → DAO 只按数据库表结构约束校验：`NOT NULL`→`@NotNull`、长度、数值范围和 DDL 声明的枚举取值。PO/DAO 入参使用 Jakarta 注解、`@Valid`、`@Validated` 及已有 Insert（Create）/Update/Delete/Query/Persisted 分组。DAO 不重复领域/状态业务校验，不把 `ValidationUtils` 当规则来源；MP Mapper 拦截器负责继承 CRUD 的填充后校验。复杂 CHECK 与后续 ALTER 影响由 agent 决定。
-
-不能停在 Controller。分别检查/测试外部 -> Controller/Adapter、Controller/Adapter -> Service/Application、Service/Application -> Domain Service/Component、Service/Application -> DAO/Repository/Gateway，以及 Event/Job/内部重入。
-
-核对 Jakarta 注解、`@Valid`、`@Validated`、Validation Group、非 Proxy 场景 `ValidationUtils`、规范化顺序、错误和正反测试。复用对象必须在每个调用点使用场景 Group。电话输入必须走已批准 libphonenumber，包含 Region、E.164、Validity、错误和测试；使用计划内自定义约束注解及扩展，禁止重复实现电话解析。
+为每个外部输入确定负责的 Controller、Facade、Consumer、Job 或共享 Application 入口。在该边界记录约束、级联、分组、规范化、错误映射和正反测试。内部调用遵循已校验的契约，缺少代理的真实入口可显式调用共享校验器一次。领域规则继续负责状态不变量，持久化层负责数据库形状。受影响的电话号码使用现有 libphonenumber 路径。
 
 ## 规则 3——检查准确模型与 Converter
 
@@ -55,7 +53,7 @@ Repository → DAO 只按数据库表结构约束校验：`NOT NULL`→`@NotNull
 
 ## 规则 4——检查每个业务类与 Bean
 
-逐个检查触达 Service/ServiceImpl/Component/Domain/Application Service/Handler/Strategy/Factory/Orchestrator/Schedule/Message Processor：必须 `@Slf4j` 和安全有效日志；Spring 管理时有显式稳定 Bean 名；依赖字段 Final；类有 `@RequiredArgsConstructor`；每个依赖字段都有 `@Qualifier("exactBeanName")`；禁止字段 `@Autowired` 和手写构造器；检查 `lombok.config` Qualifier Copy 和编译/Wiring 证据。
+逐个检查触达 Service/ServiceImpl/Component/Domain/Application Service/Handler/Strategy/Factory/Orchestrator/Schedule/Message Processor：必须 `@Slf4j` 和安全有效日志；Spring 管理时有显式稳定 Bean 名；依赖字段 Final；类有 `@RequiredArgsConstructor`；在消歧或明确绑定时使用 `@Qualifier("exactBeanName")`；禁止字段 `@Autowired` 和手写构造器；检查 `lombok.config` Qualifier Copy 和编译/Wiring 证据。
 
 ## 规则 5——执行工具白名单
 
@@ -69,11 +67,9 @@ Repository → DAO 只按数据库表结构约束校验：`NOT NULL`→`@NotNull
 
 配置 Key 变化时，在 Diff 后比较 Base 与每个环境文件的规范化 Key Path，结构/核心 Key 集合必须完全一致，只有 Value 可不同。核对 `@ConfigurationProperties`、默认、Validation、Metadata 和测试。只改一个 Profile 失败。
 
-## 规则 9——复杂业务必须使用合适的模式
+## 规则 9——为实际变化选择模式
 
-重新确认每个触达 Flow 的 Simple/Complex 分类。Complex Flow 必须实现有效 Spec 要求的模式，或由执行者按修订规则自主选择成熟模式。记录适用理由，验证参与者、选择、接线、编排、失败处理和测试。
-
-拒绝长 `if/else`、`switch`、类型/字符串/反射分发或用直接编排替代必需模式。Simple 逻辑保持直接。
+模式或接口须解决可证的业务变化、可替换边界或状态转换。采用时说明职责、选择条件、失败和测试。直接流程保持直接。
 
 ## 规则 10——拒绝 java.util 日期时间
 
@@ -97,7 +93,7 @@ Repository → DAO 只按数据库表结构约束校验：`NOT NULL`→`@NotNull
 ## 构造器注入补充规则（2026-10-13）
 
 Spring 依赖注入构造器即使只有一个，也统一显式声明 `@Autowired`。保留 final 依赖字段，采用
-`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；具名 Bean、每个 `@Qualifier` 和构造参数复制配置保持。
+`@RequiredArgsConstructor(onConstructor_ = @Autowired)`；保留稳定 Bean 名。需要消歧或明确绑定时，使用 `@Qualifier` 并验证其传播到构造参数。
 多个构造器时，仅标注实际用于依赖注入的构造器。字段注入仍禁止。
 DTO、PO、异常、纯 Domain 值对象构造和 `@ConfigurationProperties` 构造绑定不适用本规则；给绑定构造器
 添加 `@Autowired` 会改变绑定语义。验证实际生成构造器的注解和参数 Qualifier，不能只检查 Lombok 文本。

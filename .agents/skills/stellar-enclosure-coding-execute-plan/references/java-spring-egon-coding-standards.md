@@ -2,7 +2,7 @@
 
 Dependency changes and DDL/CRUD templates follow `references/backend-code-generation.md` and the execution skill's autonomous decision rule. Try compliant use of existing capabilities before considering a separately authorized dependency.
 
-Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
+Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
 
 Read `references/user-mandated-java-rules.md` first, then this reference before the first Java Step, at every Step gate, and during the final audit. The literal rules are absolute; this reference adds execution evidence and cannot weaken them. These rules do not authorize unrelated cleanup.
 
@@ -19,7 +19,7 @@ Before editing the first Step, and again when a Step touches a new module:
 1. inspect the actual tree, build manifests, Java/Spring Boot versions, dependency management, `lombok.config`, generated sources, tests, and all environment profiles;
 2. identify exactly one allowed architecture from evidence:
    - traditional `biz.controller`, `biz.service`, nested `biz.service.impl`, `biz.dao`, `biz.config`, `biz.utils`, `biz.domain`; or
-   - the exact selected `stellar-enclosure-archetype-{light,service,web}` or open-variant tree, verifier, and dependency direction;
+   - the exact selected `stellar-enclosure-archetype-{light,service,web}` tree, verifier, and dependency direction;
 3. search the module and Egon-COLA for existing Entity/PO, BO/DTO/VO, Query/Command/Event, Converter, Validator, Component, Repository/DAO, Gateway, Service/Domain Service, Exception, Result, Enum, utility, Starter, and infrastructure capabilities;
 4. verify the Plan's reuse ledger against current paths and resolved dependencies;
 5. use JDK/Spring/Spring Boot first, then an existing Starter, Egon-COLA Component/common infrastructure, or module-local abstraction;
@@ -37,7 +37,7 @@ Do not add ambiguous `Data`, `Info`, `Param`, or `Bean` carrier names. Do not cr
 
 ### Validation and normalization
 
-Every affected layer-to-layer input handoff uses Jakarta Bean Validation from `spring-boot-starter-validation`; Controller-only validation fails. Inspect external -> Controller/Adapter, Controller/Adapter -> Service/Application, Service/Application -> Domain Service/Component, Service/Application -> DAO/Repository/Gateway, and Event/Job/internal re-entry separately, including `@Valid`, `@Validated`, exact groups, `ValidationUtils`, errors, and tests.
+Validate each input contract once at its Controller, Facade, Consumer, Job or shared Application entry. Document cascade, groups, normalization, failure mapping and focused tests there. Internal handoffs rely on the validated input contract.
 
 Telephone semantics use one named boundary and a mature standard such as libphonenumber for region-aware parsing, normalization, and validation. Custom annotations and `ConstraintValidator` may delegate telephone rules to that library; do not duplicate its parser or put all business validation in `ValidationUtils`.
 
@@ -45,8 +45,8 @@ Verify constraint selection, group invocation, normalization order, null/blank b
 
 ### Object model and conversion
 
-- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Only immutable value objects may use `record`; see `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
-- An immutable value object may use `record` without mutable class annotations; a small field count does not establish value-object semantics.
+- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Immutable value objects and carriers can use `record`. Preserve existing immutable DTO/Command/Query/Result records. See `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
+- Use `class` for Domain entities and objects with mutable collections or in-place operations. A `record` requires immutable value semantics.
 
 Verify construction targets, parent builders and generated signatures. Apply the scenario rules and root/empty-class exceptions in `references/egon-java-cqe-contract.md`; report remaining framework/API conflicts explicitly.
 
@@ -57,7 +57,7 @@ Use MapStruct/MapStructPlus for cross-layer conversion and require every new aff
 - concrete business behavior classes use Lombok `@Slf4j`; logging is parameterized, actionable, and secret-safe;
 - every Spring-managed Bean has a stable explicit stereotype/`@Bean` name;
 - use final fields and Lombok `@RequiredArgsConstructor`; no field `@Autowired` and no handwritten business injection constructor;
-- every injected dependency field has `@Qualifier("stableBeanName")`;
+- Use `@Qualifier` when resolving ambiguity or deliberately pinning a Bean. Verify the Lombok annotation propagation when applicable.
 - inspect `lombok.config` to ensure Qualifier is copied to generated constructor parameters; do not assume field annotations are sufficient.
 
 ### Utilities, JSON, time, and configuration
@@ -70,7 +70,7 @@ Use MapStruct/MapStructPlus for cross-layer conversion and require every new aff
 
 ### Complex business behavior
 
-Classify each touched business flow. For each Complex flow use the pattern required by the effective Spec or select an established pattern where implementation is open. Record the choice in the Plan or Step evidence and implement its participants, selection, wiring, orchestration, failure handling, and tests. Reject direct `if/else`, `switch` and type/string/reflection dispatch for Complex logic. Simple flow remains direct.
+Implement the approved pattern where it resolves an evidenced variation or separate responsibility. Verify selection, failures and tests. Straightforward flows stay direct.
 
 ## Per-Step blocking Manual Check
 
@@ -103,7 +103,7 @@ Use the six-column table from `references/step-gate-checklist.md`. Manual inspec
 | `MC-JSON-001` | Jackson is the sole JSON stack and contract annotations are correct |
 | `MC-TIME-001` | Touched time modeling uses `java.time` with explicit semantics |
 | `MC-CONFIG-001` | All environment profiles preserve equivalent configuration keys |
-| `MC-PATTERN-001` | Every Complex flow implements the pattern in the effective Plan. Simple flows stay direct. |
+| `MC-PATTERN-001` | A pattern addresses an evidenced variation or responsibility. Straightforward flows stay direct |
 | `MC-SCOPE-001` | Touched code complies without unrelated broad refactoring |
 | `MC-TEST-001` | Focused tests/static checks prove applicable standards and behavior |
 | `MC-BLOCKER-001` | All blockers/check failures are closed with no silent exception |
@@ -118,8 +118,8 @@ Time boundaries additionally follow `references/time-semantics.md`: UTC occurred
 ## Constructor injection amendment (2026-10-13)
 
 For Spring dependency-injection constructors, explicitly declare `@Autowired` even when there is only one
-constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`;
-retain stable Bean names and every `@Qualifier`, including its propagation to generated constructor parameters.
+constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`.
+Retain stable Bean names. Use `@Qualifier` only for ambiguity or deliberate locking and verify its propagation when used.
 With multiple constructors, annotate only the intended DI constructor. Field injection remains forbidden.
 This rule does not apply to DTO/PO/exception/Domain value construction or `@ConfigurationProperties` constructor
 binding; `@Autowired` on a binding constructor changes its semantics. Verify the emitted constructor annotation

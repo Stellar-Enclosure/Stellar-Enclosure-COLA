@@ -286,7 +286,7 @@ Plan 中的验证命令是未来指令，不是验证已通过的证据。
 
 Java 工作在依赖排序前读取 `references/user-mandated-java-rules.zh-CN.md` 和 `references/java-spring-egon-coding-standards.zh-CN.md`。每个 Step 必须列全部适用 `MC-*` 和原始 `Rule N`；每个文件的 `Standards impact` 与 `Literal rule enforcement` 都必须说明准确影响，不能只重复 ID。Plan 必须写明提交前用哪个准确 Test、Static Search、Build 输出、Profile 对比或代码复核观察证明每项检查。
 
-Step 发明架构、重复已有能力、引入未批准依赖、使用含糊类型名、遗漏跨层 Validation/Group、规划手工对象复制、隐含 Bean 名/Qualifier、混用 JSON/时间体系、只改一个环境 Profile 或隐藏硬编码复杂度时，必须拒绝。已知违规不能推给“后续清理”。
+Step 发明架构、重复已有能力、引入未批准依赖、使用含糊类型名、遗漏指定入口的 Validation/Group、规划手工对象复制、隐含 Bean 名/Qualifier、混用 JSON/时间体系、只改一个环境 Profile 或隐藏硬编码复杂度时，必须拒绝。已知违规不能推给“后续清理”。
 
 第 12 章 Manual Check 是完整 Plan 的第二道门。每个稳定 ID 正好出现一次。只有所有适用项 PASS 且所有不适用项有证据地 N/A 时才允许整体 PASS；缺证据、失败、阻断、未知状态或未关闭例外都必须使用非 PASS 结论。
 

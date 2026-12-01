@@ -1,10 +1,12 @@
 # User-mandated Java Rules and Plan Enforcement
 
-Read `references/egon-java-cqe-contract.md` for the effective 2026-09-22 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
+Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modeling, enum, MP, validation, uniqueness, CQE and architecture contract.
 
-This reference is normative for every Java Plan. The source block is preserved byte-for-byte. A Plan must turn each rule into exact ordered files, change descriptions, validation, and a commit gate; it must not reduce a mandatory rule to a general coding note.
+This reference is normative for every Java Plan. The historical source is preserved byte-for-byte. The Plan turns the effective rules into ordered changes and validation evidence.
 
-## Effective normative source
+## Historical numbered source
+
+Apply the effective rules in `references/egon-java-cqe-contract.md` before the historical numbered source below. Keep rule IDs for design and audit evidence. Rules 2, 3, 4, 6 and 9 follow the effective contract where wording differs.
 
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
@@ -35,26 +37,14 @@ Plan no `Data`, `Info`, `Param`, `Bean`, or suffixless ambiguous carrier. For ea
 
 Archetype and code-gen use the same naming contract: protocol-only inputs use `*DTO`, read/write intents use `*Query`/`*Command`, and application/protocol outputs keep `*Result`/`*PageResult` (presentation output keeps `*VO`). Do not introduce project-owned `*Request`/`*Response` carriers or duplicate a type just for a suffix. Preserve framework/third-party contracts, generated protocol types (including Protobuf messages) and unrelated existing APIs. Generated Java paths must match their declared package and public type; compilation, template hashes and `CLEAN` do not prove that contract.
 
-## Rule 2 — one validation design per affected handoff
+## Rule 2 — validate each input contract once
 
-Repository → DAO is a database-shape boundary only. Validate PO/DAO inputs against CREATE table nullability (`NOT NULL` → `@NotNull`), length, numeric bounds and declared enum values with Jakarta annotations, `@Valid`, `@Validated` and existing Insert(Create)/Update/Delete/Query/Persisted groups. Do not repeat domain/stateful business checks in DAO or rely on `ValidationUtils` as the rule source; the MP mapper interceptor directly invokes Jakarta Validator after fill for inherited CRUD. Unsupported CHECK and later ALTER effects require an agent-owned decision.
-
-The Plan must enumerate and order every affected crossing:
-
-1. external input -> Controller/Adapter;
-2. Controller/Adapter -> Service/Application;
-3. Service/Application -> Domain Service/Component;
-4. Service/Application -> DAO/Repository/Gateway command/query input;
-5. event/job/internal re-entry paths.
-
-For each crossing, name the exact input type, Jakarta annotations, `@Valid`, `@Validated`, Validation Group, `ValidationUtils` call when proxy validation is not guaranteed, normalization, error mapping, and positive/negative test. A reused object must define group marker types and group-specific constraints/invocations in exact files.
-
-Telephone handling plans libphonenumber dependency evidence, region, parse, E.164 normalization, validity, exception/error contract, and tests. Use custom constraint annotations with `ConstraintValidator` for reusable business rules; reuse native constraints for generic checks. `ValidationUtils` only invokes common metadata when manual validation is needed.
+Identify the Controller, Facade, Consumer, Job or shared Application use-case entry that owns each external input. Record the Jakarta constraints, cascade and groups, normalization, error mapping and focused success/failure tests there. Internal calls trust that contract. For an entry without proxy validation, invoke the shared validator once. Domain state invariants and persistence shape checks remain separate responsibilities. Telephone input uses the existing libphonenumber path where applicable.
 
 ## Rule 3 — exact object and Converter files
 
-- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Only immutable value objects may use `record`; see `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
-- An immutable value object may use `record` without mutable class annotations; a small field count does not establish value-object semantics.
+- Ordinary POJOs/entities use `class` with `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Accessors(chain = true)`, a context-selected `@Builder` or `@SuperBuilder`, and `@EqualsAndHashCode(callSuper = true)` when superclass state participates in equality. Immutable value objects and carriers can use `record`. Preserve existing immutable DTO/Command/Query/Result records. See `references/egon-java-cqe-contract.md` for compile-safe root-class exceptions and collection immutability.
+- Use `class` for Domain entities and objects with mutable collections or in-place operations. A `record` requires immutable value semantics.
 
 
 Verify construction targets, parent builders and generated signatures. Apply the scenario rules and root/empty-class exceptions in `references/egon-java-cqe-contract.md`; report remaining framework/API conflicts explicitly.
@@ -69,7 +59,7 @@ Each affected Service/ServiceImpl/Component/Domain Service/Application Service/H
 - an explicit stable Spring Bean name when managed;
 - final dependency fields;
 - `@RequiredArgsConstructor` rather than a handwritten constructor;
-- `@Qualifier("exactBeanName")` on every dependency field, even with one implementation;
+- `@Qualifier("exactBeanName")` when ambiguity or explicit pinning requires it;
 - the exact `lombok.config` inspection/change proving Qualifier propagation.
 
 The Step validation includes context/wiring tests or a compile gate that proves generated constructor injection.
@@ -86,11 +76,9 @@ For every affected external DTO/VO/Result/Command/Query/Event, the file block li
 
 When a configuration key changes, list the base file and every environment file in the same change tree/Step, plus the `@ConfigurationProperties` class, metadata, and tests as applicable. The Plan includes a key-parity comparison command/method and expected identical key set. Different values are allowed; missing/extra core keys are not.
 
-## Rule 9 — pattern files are mandatory for complex business logic
+## Rule 9 — justify patterns and interfaces
 
-Classify each affected business flow Simple or Complex with evidence. A Complex flow must have an effective-Spec-selected Strategy, Template Method, Factory, Chain of Responsibility, State, Specification, Domain Event, or other appropriate pattern. The Plan lists participant files, interface/abstract contract where the chosen pattern actually requires it, implementations, registry/selection/wiring, orchestration change, and focused tests in dependency order.
-
-The planned design may not leave the variation as `if/else`, `switch`, type/string/reflection dispatch, nor say direct logic is sufficient. Simple flows stay direct and must not receive ceremonial pattern classes.
+Use a pattern or interface where the affected behavior has a real variation, substitutable boundary or state transition that it simplifies. Describe ownership, selection, failures and tests when the pattern is used. Keep straightforward flows direct.
 
 ## Rule 10 — java.time file and field mapping
 
@@ -114,8 +102,8 @@ All ten rows are required in original-number order. A row marked N/A requires po
 ## Constructor injection amendment (2026-10-13)
 
 For Spring dependency-injection constructors, explicitly declare `@Autowired` even when there is only one
-constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`;
-retain stable Bean names and every `@Qualifier`, including its propagation to generated constructor parameters.
+constructor. Keep final dependency fields and use `@RequiredArgsConstructor(onConstructor_ = @Autowired)`.
+Retain stable Bean names. Use `@Qualifier` only for ambiguity or deliberate locking and verify its propagation when used.
 With multiple constructors, annotate only the intended DI constructor. Field injection remains forbidden.
 This rule does not apply to DTO/PO/exception/Domain value construction or `@ConfigurationProperties` constructor
 binding; `@Autowired` on a binding constructor changes its semantics. Verify the emitted constructor annotation
