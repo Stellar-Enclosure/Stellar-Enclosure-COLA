@@ -79,7 +79,9 @@ schema advisory transaction lock 协调多实例；每份 SQL 与 ddl_history �
 | Query | 只读检索，不隐藏业务写入或业务事件发布 |
 | Event | 已发生事实，经事务 Outbox 或 MQ 中间件实际投递 |
 
-Light、Service、Web 的出站业务事件统一使用 `top.egon:stellar-enclosure-component-transactional-outbox-starter`。仓库根 POM 将 `stellar-enclosure.outbox.version` 统一设为支持多库组的 `0.0.2-SNAPSHOT`。三个模板各自在模板根 POM 的 `dependencyManagement` 显式引用该属性，Agent 继续由组件 BOM 解析 `0.0.1`。写命令通过 Domain 事件端口调用 Infrastructure，由后者在同一业务事务内同步执行 `TransactionalOutbox.enqueue(OutboxMessage)`。业务写入和入队共用 DataSource、事务管理器、SqlSessionFactory 和物理写入组。入队失败向上抛出并回滚事务。
+Light、Service、Web 的出站业务事件统一使用 `top.egon:stellar-enclosure-component-transactional-outbox-starter`。仓库根 POM 将 `stellar-enclosure.outbox.version` 统一设为支持多库组的 `0.0.2-SNAPSHOT`。三个模板各自在模板根 POM 的 `dependencyManagement` 显式引用该属性。Agent 通过 Components BOM 同样解析到 `0.0.2-SNAPSHOT`。写命令通过 Domain 事件端口调用 Infrastructure，由后者在同一业务事务内同步执行 `TransactionalOutbox.enqueue(OutboxMessage)`。业务写入和入队共用 DataSource、事务管理器、SqlSessionFactory 和物理写入组。入队失败向上抛出并回滚事务。
+
+升级已有 Agent 受管数据库时，先核对 `egon_outbox.ddl_history` 记录的旧路由指纹，再通过外部配置 `egon.cola.component.transactional-outbox.storage.mp.previous-route-fingerprints` 明确允许经核实的旧指纹，由组件现有 manifest 执行增量迁移。配置校验不能代替既有库迁移验收。
 
 组件领取已提交的 Outbox 记录，调用 RabbitMQ DeliveryHandler 处理发布确认、退回和失败。组件负责有界重试和终态标记，消费端仍须幂等。应用不得把入队放入 `afterCommit`、另建发送重试或本地扫表任务。其他工程采用直接 MQ 时，须说明发布确认、事务顺序和双写失败后的恢复策略。
 

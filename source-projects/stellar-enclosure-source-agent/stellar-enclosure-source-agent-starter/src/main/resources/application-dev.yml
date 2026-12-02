@@ -117,7 +117,7 @@ egon:
         enabled: true
         tenant-id:
           mdc-key: tenantId
-          ignored-tables: [egon_cola_outbox_message, ddl_history]
+          ignored-tables: [egon_cola_outbox_message, egon_cola_outbox_queue_member, egon_cola_outbox_queue_lease, ddl_history]
         audit:
           user-id-mdc-key: userId
         pagination:
@@ -167,6 +167,14 @@ egon:
               type: SINGLE
               data-source: primary
             egon_cola_outbox_message:
+              type: SINGLE
+              data-source: primary
+              schema: egon_outbox
+            egon_cola_outbox_queue_member:
+              type: SINGLE
+              data-source: primary
+              schema: egon_outbox
+            egon_cola_outbox_queue_lease:
               type: SINGLE
               data-source: primary
               schema: egon_outbox

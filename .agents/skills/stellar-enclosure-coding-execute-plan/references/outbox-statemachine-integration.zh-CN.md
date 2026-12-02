@@ -1,6 +1,6 @@
 # Transactional Outbox 与 Spring Statemachine 整合
 
-本引用更新于 2026-12-01。配置路由前，查宿主的 Maven 生效依赖管理并核对实际组件能力。Stellar-Enclosure-COLA 的 Light、Service、Web 由各自模板根 POM 显式引用仓库根 POM 的 `stellar-enclosure.outbox.version` 属性（`0.0.2-SNAPSHOT`）。Agent 继续由组件 BOM 解析 `0.0.1`。
+本引用更新于 2026-12-02。配置路由前，查宿主的 Maven 生效依赖管理并核对实际组件能力。Stellar-Enclosure-COLA 的 Light、Service、Web 由各自模板根 POM 显式引用仓库根 POM 的 `stellar-enclosure.outbox.version` 属性（`0.0.2-SNAPSHOT`）。Agent 通过 Components BOM 同样解析到 `0.0.2-SNAPSHOT`。
 
 用于 Outbox 接入、业务状态机 Event 消费、技术投递或旧数据迁移的设计与实施。普通 Query 或没有消息/状态机需求的任务不触发本规范。直接 MQ 以及已有 HTTP/RabbitMQ/custom handler 仍是有效的 CQE 方案，不要求所有 Event、Command 都启用业务状态机。
 

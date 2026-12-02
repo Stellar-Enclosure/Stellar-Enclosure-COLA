@@ -136,7 +136,7 @@ def agentArchive = new File(projectDir, "${prefix}-starter/target").listFiles()?
     it.name.endsWith(".jar") && !it.name.endsWith("-sources.jar") && !it.name.endsWith("-javadoc.jar")
 }
 assert agentArchive: "Expected packaged Agent runtime"
-def agentLibraries = [] as Set
+def agentLibraries = []
 new java.util.jar.JarFile(agentArchive).withCloseable { archive ->
     archive.entries().each { entry ->
         if (entry.name.startsWith("BOOT-INF/lib/")) agentLibraries << entry.name.substring("BOOT-INF/lib/".length())
@@ -145,10 +145,15 @@ new java.util.jar.JarFile(agentArchive).withCloseable { archive ->
 ["stellar-enclosure-component-agent-flow-starter-", "spring-ai-openai-", "spring-ai-mcp-", "google-adk-",
  "stellar-enclosure-component-common-mybatis-plus-sharding-jdbc-ext-spring-boot-starter-", "mybatis-plus-spring-boot4-starter-",
  "shardingsphere-jdbc-",
- "stellar-enclosure-component-rag-starter-", "stellar-enclosure-component-transactional-outbox-starter-",
+ "stellar-enclosure-component-rag-starter-",
  "spring-ai-pgvector-store-", "flyway-core-", "flyway-database-postgresql-", "postgresql-"].each { required ->
     assert agentLibraries.any { it.startsWith(required) }: "Missing Agent runtime library ${required}"
 }
+def outboxLibraries = agentLibraries.findAll {
+    it.startsWith('stellar-enclosure-component-transactional-outbox-starter-')
+}
+assert outboxLibraries == ['stellar-enclosure-component-transactional-outbox-starter-0.0.2-SNAPSHOT.jar']:
+        "Expected one BOM-managed Outbox runtime library, found ${outboxLibraries}"
 ['spring-ai-model', 'spring-ai-openai', 'spring-ai-mcp', 'spring-ai-pgvector-store'].each { artifact ->
     assert agentLibraries.contains("${artifact}-2.0.2.jar".toString()):
             "Expected inherited Spring AI 2.0.2 runtime for ${artifact}"
@@ -236,12 +241,24 @@ def flow = file("${prefix}-starter/src/main/resources/agent/deep-research-flow.y
 assert flow.contains("sub-agent-names: [Planner, ParallelResearch, Writer]")
 assert flow.contains("sub-agent-names: [EvidenceResearcher, CounterpointResearcher, FreshnessResearcher]")
 
+def queueTables = ['egon_cola_outbox_queue_member', 'egon_cola_outbox_queue_lease']
+def requireQueueRoutes = { String text, String resource ->
+    queueTables.each { table ->
+        def route = ~/(?m)^ {12}${table}:\R {14}type: SINGLE\R {14}data-source: primary\R {14}schema: egon_outbox$/
+        assert (text =~ route).find(): "Expected ${table} on primary.egon_outbox in ${resource}"
+    }
+}
+def sharedSharding = "${prefix}-infrastructure/src/main/resources/egon-mybatis-plus-sharding.yml"
+requireQueueRoutes(file(sharedSharding).text, sharedSharding)
 def profiles = ["application.yml", "application-dev.yml", "application-test.yml", "application-prod.yml"]
 profiles.each { profile ->
     def text = file("${prefix}-starter/src/main/resources/${profile}").text
     ["agent:", "deep-research:", "model:", "search:"].each { token ->
         assert text.contains(token): "Missing ${token} in ${profile}"
     }
+    requireQueueRoutes(text, profile)
+    assert text.contains("ignored-tables: [egon_cola_outbox_message, ${queueTables.join(', ')}, ddl_history]"):
+            "Expected Outbox technical tables in tenant filter exclusions for ${profile}"
     assert !text.contains('DEEP_RESEARCH_API_KEY'): 'Native USER authentication must replace the API key'
     assert !(text =~ /(?m)^\s{4}security:/): 'Retired Deep Research API-key configuration must be absent'
 

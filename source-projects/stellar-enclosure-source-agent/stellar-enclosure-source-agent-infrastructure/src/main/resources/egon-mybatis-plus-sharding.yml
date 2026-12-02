@@ -26,6 +26,14 @@ egon:
               type: SINGLE
               data-source: primary
               schema: egon_outbox
+            egon_cola_outbox_queue_member:
+              type: SINGLE
+              data-source: primary
+              schema: egon_outbox
+            egon_cola_outbox_queue_lease:
+              type: SINGLE
+              data-source: primary
+              schema: egon_outbox
             ddl_history:
               type: SINGLE
               data-source: primary
