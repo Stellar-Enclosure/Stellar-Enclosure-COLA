@@ -63,21 +63,119 @@
     </modules>
 
     <properties>
+        <!-- Keep the source and generated projects compatible with the released Parent. -->
+        <stellar-enclosure.version>0.0.1</stellar-enclosure.version>
+        <stellar-enclosure.components.version>${stellar-enclosure.version}</stellar-enclosure.components.version>
+        <stellar-enclosure.tianshu.version>${stellar-enclosure.version}</stellar-enclosure.tianshu.version>
+        <stellar-enclosure.yuheng.version>${stellar-enclosure.version}</stellar-enclosure.yuheng.version>
+        <stellar-enclosure.tianquan-jianshen.version>${stellar-enclosure.version}</stellar-enclosure.tianquan-jianshen.version>
+        <stellar-enclosure.tianquan-shoubing.version>${stellar-enclosure.version}</stellar-enclosure.tianquan-shoubing.version>
         <stellar-enclosure.outbox.version>0.0.2-SNAPSHOT</stellar-enclosure.outbox.version>
+        <native.grpc.version>1.75.0</native.grpc.version>
+        <native.protobuf.version>4.32.0</native.protobuf.version>
+        <spring-ai.version>2.0.2</spring-ai.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <mapstruct-plus.version>1.5.1</mapstruct-plus.version>
+        <lombok.mapstruct.binding.version>0.2.0</lombok.mapstruct.binding.version>
+        <javax.annotation.api.version>1.3.2</javax.annotation.api.version>
+        <!-- Archetype build tools are not managed by the released Parent. -->
+        <maven.archetype.version>3.4.1</maven.archetype.version>
+        <archetype.groovy.version>4.0.28</archetype.groovy.version>
         <groovy.version>${archetype.groovy.version}</groovy.version>
+        <protobuf.maven.plugin.version>0.6.1</protobuf.maven.plugin.version>
+        <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
+        <exec.maven.plugin.version>3.5.0</exec.maven.plugin.version>
+        <flatten.maven.plugin.version>1.7.0</flatten.maven.plugin.version>
 
         <archetype.preflight.skip>true</archetype.preflight.skip>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>top.egon</groupId>
+                <artifactId>stellar-enclosure-components-bom</artifactId>
+                <version>${stellar-enclosure.components.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-bom</artifactId>
+                <version>${native.grpc.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-bom</artifactId>
+                <version>${native.protobuf.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-bom</artifactId>
+                <version>${springdoc.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>top.egon</groupId>
+                <artifactId>stellar-enclosure-tianshu-starter</artifactId>
+                <version>${stellar-enclosure.tianshu.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>top.egon</groupId>
+                <artifactId>stellar-enclosure-yuheng-starter-openapi-webmvc</artifactId>
+                <version>${stellar-enclosure.yuheng.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>top.egon</groupId>
+                <artifactId>stellar-enclosure-tianquan-jianshen-starter</artifactId>
+                <version>${stellar-enclosure.tianquan-jianshen.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>top.egon</groupId>
+                <artifactId>stellar-enclosure-tianquan-shoubing-starter</artifactId>
+                <version>${stellar-enclosure.tianquan-shoubing.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>javax.annotation</groupId>
+                <artifactId>javax.annotation-api</artifactId>
+                <version>${javax.annotation.api.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mapstruct</groupId>
+                <artifactId>mapstruct</artifactId>
+                <version>${mapstruct.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.linpeilie</groupId>
+                <artifactId>mapstruct-plus-spring-boot-starter</artifactId>
+                <version>${mapstruct-plus.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
             <groupId>org.apache.groovy</groupId>
             <artifactId>groovy</artifactId>
+            <version>${archetype.groovy.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.apache.groovy</groupId>
             <artifactId>groovy-xml</artifactId>
+            <version>${archetype.groovy.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -112,6 +210,7 @@
                 <plugin>
                     <groupId>org.xolstice.maven.plugins</groupId>
                     <artifactId>protobuf-maven-plugin</artifactId>
+                    <version>${protobuf.maven.plugin.version}</version>
                     <configuration>
                         <protocArtifact>com.google.protobuf:protoc:${native.protobuf.version}:exe:${os.detected.classifier}</protocArtifact>
                         <pluginId>grpc-java</pluginId>
@@ -125,6 +224,25 @@
                             </goals>
                         </execution>
                     </executions>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-archetype-plugin</artifactId>
+                    <version>${maven.archetype.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>${exec.maven.plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>flatten-maven-plugin</artifactId>
+                    <version>${flatten.maven.plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>top.egon</groupId>
+                    <artifactId>stellar-enclosure-component-bytecode-architecture-maven-plugin</artifactId>
+                    <version>${stellar-enclosure.components.version}</version>
                 </plugin>
                 <plugin>
                     <artifactId>maven-jar-plugin</artifactId>
