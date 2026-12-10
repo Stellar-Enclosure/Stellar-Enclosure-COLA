@@ -563,10 +563,10 @@ def validate(path: Path, strict: bool) -> tuple[list[str], list[str]]:
                 f"Template Version {template_version} requires the change-unit dependency matrix"
             )
     if template_version in {3, 4, 5, 6}:
-        if "### 4.7 Java, Spring, and Egon-COLA Implementation Standards" not in text:
+        if "### 4.7 Java, Spring, and Stellar-Enclosure-COLA Implementation Standards" not in text:
             errors.append(
                 f"Template Version {template_version} is missing required subsection: "
-                "### 4.7 Java, Spring, and Egon-COLA Implementation Standards"
+                "### 4.7 Java, Spring, and Stellar-Enclosure-COLA Implementation Standards"
             )
         strategy = section(text, "## 4. Implementation Strategy and Dependency Order")
         if "| Concern | Current repository evidence | Effective Spec decision |" not in strategy:

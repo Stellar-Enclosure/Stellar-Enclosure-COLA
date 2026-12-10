@@ -1,4 +1,4 @@
-# Egon-COLA archetype selection
+# Stellar-Enclosure-COLA archetype selection
 
 This file is the only selection table for `stellar-enclosure-coding-create-new-module`. Read it completely before `archetype:generate`.
 
@@ -53,7 +53,7 @@ Generate from this checkout with `./mvnw`. Add `-DarchetypeCatalog=local` only a
 
 ## Where the project is written
 
-Ask for the output parent directory when the user has not named one. Do not create the project inside the Egon-COLA repository unless the user explicitly says it belongs there.
+Ask for the output parent directory when the user has not named one. Do not create the project inside the Stellar-Enclosure-COLA repository unless the user explicitly says it belongs there.
 
 Canonicalize the output parent and confirm that `<parent>/<artifactId>` does not exist as a file, directory or symlink (including a broken symlink). Keep `artifactId` a single valid Maven project name, not a path. Check canonical locations against the protected trees below so a parent symlink cannot bypass the boundary. Never merge generation into an existing directory. If an earlier attempt left partial output, inspect and report it; use a new destination or an explicitly authorized cleanup instead of deleting it or retrying over it automatically.
 

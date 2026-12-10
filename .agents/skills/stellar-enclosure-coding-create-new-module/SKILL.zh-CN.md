@@ -1,9 +1,9 @@
 ---
 name: stellar-enclosure-coding-create-new-module
-description: 生成一个 Egon-COLA Maven 业务项目（light、service、web 或 agent），或设计/创建用户明确要求的外层 Maven reactor。用于脚手架创建与初始 parent/BOM 关系，不用于已有业务实施或前端脚手架。
+description: 生成一个 Stellar-Enclosure-COLA Maven 业务项目（light、service、web 或 agent），或设计/创建用户明确要求的外层 Maven reactor。用于脚手架创建与初始 parent/BOM 关系，不用于已有业务实施或前端脚手架。
 ---
 
-# 用 Egon-COLA archetype 生成业务项目
+# 用 Stellar-Enclosure-COLA archetype 生成业务项目
 
 > 本文件是 `SKILL.md` 的全中文审核镜像，不是自动发现入口。修改任一版本时必须同步另一版本。选型表只在 `references/archetype-selection.md`。
 
@@ -46,7 +46,7 @@ native `light`、`web`、`service` 的初始 CREATE 建表使用后续 Spec/Plan
 
 首次真实业务 Spec 必须检查整个目标生成项目的全部模块，包括与首个功能无关的未使用样例域。`stellar-enclosure-coding-writing-spec` 在 §2.5 清单逐项写 Delete、Replace、Real business、Infrastructure、Applied history 或 Blocked。获批 Plan 必须在首个真实业务功能验收前删除/替换全部未使用的可执行样例，不能以“参考”理由保留。已部分实施但仍有遗留的项目同样适用。
 
-保留真实应用需要的启动/技术接线和已有真实需求证据的业务代码。样例 SQL 仅在未应用时移除，已应用历史只能新增纠正版本。范围、数据和契约有疑问时在 Spec 中解决，不按名称猜测删除。本规则只处理用户生成的业务项目，不删除 Egon-COLA 维护的 `source-projects`、`definitions` 或 `.generated` 中的参考代码。
+保留真实应用需要的启动/技术接线和已有真实需求证据的业务代码。样例 SQL 仅在未应用时移除，已应用历史只能新增纠正版本。范围、数据和契约有疑问时在 Spec 中解决，不按名称猜测删除。本规则只处理用户生成的业务项目，不删除 Stellar-Enclosure-COLA 维护的 `source-projects`、`definitions` 或 `.generated` 中的参考代码。
 
 ## 交接
 

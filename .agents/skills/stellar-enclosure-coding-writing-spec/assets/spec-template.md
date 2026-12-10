@@ -184,15 +184,15 @@ Document only the repository technologies and instructions that constrain the af
 
 ### 6.1 Java architecture profile and capability baseline
 
-Read `references/java-spring-egon-coding-standards.md`. Select exactly one allowed profile from current repository evidence: Traditional Three-Layer, or the exact selected `egon-cola-archetype` Light/Service/Web variant and variant. If neither matches, record a blocking decision; do not create a hybrid structure.
+Read `references/java-spring-egon-coding-standards.md`. Select exactly one allowed profile from current repository evidence: Traditional Three-Layer, or the exact selected `stellar-enclosure-archetype` Light/Service/Web variant and variant. If neither matches, record a blocking decision; do not create a hybrid structure.
 
 | Architecture profile | Archetype/template or base package | Exact evidence and verifier | Existing deviations | Design action |
 | --- | --- | --- | --- | --- |
-| Traditional Three-Layer / Egon-COLA Light / Service / Web | `<template path or base package>` | `<POM/tree/ArchUnit/generated verifier/DEC-*>` | `<None or exact deviations>` | `<preserve profile / block and ask user>` |
+| Traditional Three-Layer / Stellar-Enclosure-COLA Light / Service / Web | `<template path or base package>` | `<POM/tree/ArchUnit/generated verifier/DEC-*>` | `<None or exact deviations>` | `<preserve profile / block and ask user>` |
 
 Record the reuse/capability ledger before proposing a dependency or custom implementation:
 
-| Need | Spring/JDK candidate | Spring Boot Starter candidate | Egon-COLA/module candidate | Proven gap | Decision/dependency impact |
+| Need | Spring/JDK candidate | Spring Boot Starter candidate | Stellar-Enclosure-COLA/module candidate | Proven gap | Decision/dependency impact |
 | --- | --- | --- | --- | --- | --- |
 | `<capability>` | `<API or None>` | `<starter or None>` | `<path/component or None>` | `<evidence or None>` | `<reuse / approved addition / blocker>` |
 
@@ -251,7 +251,7 @@ The selected design must have the fewest moving parts among options satisfying t
 
 Define only the affected system context and the adjacent current boundaries needed to prove coherence: relevant actors, modules/services, data stores, external systems, trust/deployment boundaries, ownership, and dependency direction. Do not convert an unchanged surrounding system into target architecture work.
 
-For the traditional profile, preserve dependency rules among `biz.controller`, `biz.service`, `biz.service.impl`, `biz.dao`, `biz.config`, `biz.utils`, and `biz.domain`. For an Egon-COLA profile, preserve the exact selected Archetype modules/packages and generated dependency verifier. Include only affected and boundary-proving components. Never mix `biz.*` with an Archetype COLA module tree or invent a new layer.
+For the traditional profile, preserve dependency rules among `biz.controller`, `biz.service`, `biz.service.impl`, `biz.dao`, `biz.config`, `biz.utils`, and `biz.domain`. For an Stellar-Enclosure-COLA profile, preserve the exact selected Archetype modules/packages and generated dependency verifier. Include only affected and boundary-proving components. Never mix `biz.*` with an Archetype COLA module tree or invent a new layer.
 
 #### 7.1.1 Architecture Mermaid view
 

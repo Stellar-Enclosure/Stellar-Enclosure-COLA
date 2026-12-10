@@ -1,6 +1,6 @@
 ---
 name: stellar-enclosure-coding-writing-spec
-description: 当编码任务在实施 Plan 前需要基于仓库编写 RFC 风格 Spec 时使用，包括局部变更、Java/Spring/Egon-COLA 编码规范、阻断型 Manual Check、传统分层与准确 egon-cola-archetype COLA 架构选择、需求/用例、REST/CQE/GraphQL 与 springdoc/OpenAPI 3 详细契约或数据库设计。
+description: 当编码任务在实施 Plan 前需要基于仓库编写 RFC 风格 Spec 时使用，包括局部变更、Java/Spring/Stellar-Enclosure-COLA 编码规范、阻断型 Manual Check、传统分层与准确 stellar-enclosure-archetype COLA 架构选择、需求/用例、REST/CQE/GraphQL 与 springdoc/OpenAPI 3 详细契约或数据库设计。
 ---
 
 # EGON 编码 Spec 编写
@@ -65,14 +65,14 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
 2 每层之间必须被 springboot-validation 校验，复用对象使用分组校验；基于原生和自定义约束注解、@Valid、@Validated 及 ConstraintValidator 扩展实现。ValidationUtils 只承担通用手工校验，不承载全部业务校验；电话号码复用 libphonenumber。
-3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 egon-cola-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
+3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 stellar-enclosure-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
 4业务类必须使用@Slf4j注解注入log对象。如果业务类被spring管理，必须指定名称，如果是单例的情况下，参考@Service("userService")。如果需要依赖注入，必须@RequiredArgsConstructor进行修饰，不要代码中写。且属性必须被@qualify修饰。
 5 工具类只允许使用jdk原生、Apache Commons(commons-lang3、commons-collections4、commons-io、commons-text、commons-codec、commons-beanutils)、Guava。针对Tika按需引入。
 6 JSON 使用 Spring Boot Jackson；持久化枚举值使用 @EnumValue，向前端输出的枚举值使用 @JsonValue，禁止 ordinal 作为业务编码。
 7 springboot 多环境配置文件，必须保持配置一致，但值不一定一致。
 9 复杂业务必须引入设计模式，不允许硬编码
 10 日期相关的必须使用java.time下的实体类，不允许使用java.util下的
-11 只允许现有三层结构或当前 egon-cola-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 egon-cola-components；持久化模块必须使用 Egon COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 egon-cola-component-transactional-outbox-starter 或 MQ 中间件投递。
+11 只允许现有三层结构或当前 stellar-enclosure-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 stellar-enclosure-components；持久化模块必须使用 Stellar-Enclosure COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 stellar-enclosure-component-transactional-outbox-starter 或 MQ 中间件投递。
 ```
 
 禁止翻译、重新编号、纠错、缩写或用概述替换该区块。`@qualify`、`convertor`、`SpringBoot-JackSon` 等原始拼写由 `references/user-mandated-java-rules.zh-CN.md` 解释为准确代码契约，但不能修改原文。
@@ -298,7 +298,7 @@ Complex Spec 必须显式执行四轮工作，并把分析结果保留在 Spec �
 | 为减少类数量而把持久化对象直接作为公开契约 | 持久化关注点留在边界内部，只创建确有必要的传输/展示类型 |
 | 为复用代码给业务 Service 设计基类继承树 | 组合显式协作者；只有合理的现有框架扩展契约才允许继承 |
 | 把 `impl` 与 `service` 平级 | 把实现移动到 `biz.service.impl` |
-| 混用传统分层与 Archetype COLA 职责，或在已选择传统分层时引入 COLA 概念 | 根据仓库证据只选择一种形态；传统分层保持批准的包结构，COLA 则严格遵循所选 `egon-cola-archetype` Tree |
+| 混用传统分层与 Archetype COLA 职责，或在已选择传统分层时引入 COLA 概念 | 根据仓库证据只选择一种形态；传统分层保持批准的包结构，COLA 则严格遵循所选 `stellar-enclosure-archetype` Tree |
 | 不选择现有传统/准确 Archetype 形态而发明混合架构 | 停止，引用真实 Tree 与 Archetype 证据，结构变更前获得用户决策 |
 | 未检查 Spring/Egon/模块复用就增加依赖或 Helper | 建立复用账本；复用现有能力，或说明已证明缺口和获批影响 |
 | 新载体使用 `Data`、`Info`、`Param` 或 `Bean` | 改成准确 PO/BO/DTO/VO/Query/Command/Event/Result 或行为职责 |

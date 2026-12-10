@@ -6,7 +6,7 @@ Apply this contract to a generated business project when the user starts real bu
 
 - Inspect the target generated project, across all of its modules. Discovery covers the whole project even when the first requested business feature touches one domain. Do not leave another unused sample domain simply because its files are outside that feature.
 - Use the creation handoff's archetype GAV/version and sample paths when available. Otherwise derive provenance from current POMs, README, packages, registrations and comparison with the matching archetype. Missing creation history is not permission to skip discovery.
-- Maintaining the Egon-COLA archetype source/definitions themselves does not trigger deletion: those repositories intentionally own examples. Non-archetype projects, scaffold-only work and unrelated infrastructure maintenance may use evidence-backed `Not applicable`.
+- Maintaining the Stellar-Enclosure-COLA archetype source/definitions themselves does not trigger deletion: those repositories intentionally own examples. Non-archetype projects, scaffold-only work and unrelated infrastructure maintenance may use evidence-backed `Not applicable`.
 - Treat detected remnants in an already partly implemented business project the same as first-business cleanup. If an explicit user scope restriction conflicts with cleanup, expose that conflict in the Spec; do not silently broaden an already approved Plan.
 - The Spec designs cleanup and stops at its normal review gate. Actual deletion is part of authorized implementation, after callers/configuration/data consequences are resolved.
 

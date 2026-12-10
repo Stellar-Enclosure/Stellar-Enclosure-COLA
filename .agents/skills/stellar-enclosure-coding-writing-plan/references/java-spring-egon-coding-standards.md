@@ -1,4 +1,4 @@
-# Java, Spring, and Egon-COLA Planning Standards
+# Java, Spring, and Stellar-Enclosure-COLA Planning Standards
 
 Dependency introduction and DDL/CRUD templates must also follow `references/backend-code-generation.md`: no autonomous dependencies; an unmet capability requires a user-approved introduction plan.
 
@@ -8,7 +8,7 @@ Read `references/user-mandated-java-rules.md` first, then this reference complet
 
 ## Rule precedence and touched-code scope
 
-Apply, in order: the user's latest explicit requirements and applicable `AGENTS.md`; the current project's explicit conventions and selected Egon-COLA Archetype; the effective Specs; this reference; nearby legacy style only where compatible.
+Apply, in order: the user's latest explicit requirements and applicable `AGENTS.md`; the current project's explicit conventions and selected Stellar-Enclosure-COLA Archetype; the effective Specs; this reference; nearby legacy style only where compatible.
 
 Every new file and every materially changed symbol must comply as far as the approved scope permits. Existing violations outside the write scope are not cleanup work. If compliance requires a new public contract, module move, dependency, migration, or broad refactor absent from the Spec, record a blocker and return to the user/Spec. Never silently waive a rule.
 
@@ -18,21 +18,21 @@ Before assigning files or Steps:
 
 1. identify repository root, affected modules, build manifests, Java/Spring Boot versions, dependency management, `lombok.config`, generated sources, environment profiles, and test commands;
 2. classify the actual tree as exactly one allowed architecture profile;
-3. search the affected module and Egon-COLA for existing Entity/PO, BO/DTO/VO, Query/Command/Event, Converter, Validator, Component, Repository/DAO, Gateway, Service/Domain Service, Exception, Result, Enum, utility, Starter, and infrastructure capabilities;
+3. search the affected module and Stellar-Enclosure-COLA for existing Entity/PO, BO/DTO/VO, Query/Command/Event, Converter, Validator, Component, Repository/DAO, Gateway, Service/Domain Service, Exception, Result, Enum, utility, Starter, and infrastructure capabilities;
 4. inspect current Spring/Spring Boot capabilities and resolved dependencies;
 5. create a reuse ledger with candidate, exact path/dependency, capability, fit/gap, decision, and owning Step;
 6. prove the need, version ownership, maintenance/security/operational impact, and approval for every additional dependency or custom replacement.
 
-Use existing Egon-COLA components for capabilities they own; inspect JDK/Spring primitives and module-local code for remaining gaps before adding dependencies or custom implementations. Do not reproduce Spring or Egon-COLA capability.
+Use existing Stellar-Enclosure-COLA components for capabilities they own; inspect JDK/Spring primitives and module-local code for remaining gaps before adding dependencies or custom implementations. Do not reproduce Spring or Stellar-Enclosure-COLA capability.
 
-Reverify repository evidence rather than assuming availability. Current Egon-COLA candidates include `stellar-enclosure-component-common-core` `BaseConverter<S,T>` / `BaseForwardConverter<S,T>` and `ValidationUtils`, MapStructPlus integration, `spring-boot-starter-validation`, archetype `lombok.config` Qualifier propagation, and the `stellar-enclosure-archetype-{light,service,web}` templates.
+Reverify repository evidence rather than assuming availability. Current Stellar-Enclosure-COLA candidates include `stellar-enclosure-component-common-core` `BaseConverter<S,T>` / `BaseForwardConverter<S,T>` and `ValidationUtils`, MapStructPlus integration, `spring-boot-starter-validation`, archetype `lombok.config` Qualifier propagation, and the `stellar-enclosure-archetype-{light,service,web}` templates.
 
 ## Allowed architecture profiles
 
 Select one, and only one, from current repository evidence:
 
 - **Traditional layered**: preserve `biz.controller`, `biz.service`, nested `biz.service.impl`, `biz.dao`, `biz.config`, `biz.utils`, and semantically grouped `biz.domain`; preserve Controller -> Service interface -> `service.impl` -> Repository -> DAO/Mapper direction.
-- **Exact Egon-COLA Archetype**: follow the selected archetype's generated tree, verifier, and dependencies. Light uses its single-project responsibilities. Service/Web use the archetype-defined `common`, `facade`, `domain`, `application`, `infrastructure`, `adapter`, and `starter` modules.
+- **Exact Stellar-Enclosure-COLA Archetype**: follow the selected archetype's generated tree, verifier, and dependencies. Light uses its single-project responsibilities. Service/Web use the archetype-defined `common`, `facade`, `domain`, `application`, `infrastructure`, `adapter`, and `starter` modules.
 
 Do not invent a third architecture, generic DDD interpretation, hybrid `biz.*`/COLA structure, renamed module, or extra layer. If the current tree matches neither profile or selection evidence conflicts, planning is blocked pending a user decision.
 
@@ -94,7 +94,7 @@ The final Plan repeats every ID exactly once in the blocking table:
 | Check ID | Blocking subject |
 | --- | --- |
 | `MC-ARCH-001` | Exactly one allowed architecture profile is identified and preserved |
-| `MC-REUSE-001` | Spring, Starter, Egon-COLA, and module-local reuse candidates were inspected first |
+| `MC-REUSE-001` | Spring, Starter, Stellar-Enclosure-COLA, and module-local reuse candidates were inspected first |
 | `MC-DEP-001` | Added dependency/custom code has a proven gap and approved impact, or none is added |
 | `MC-NAME-001` | New/changed Java names use semantic roles and avoid ambiguous carrier suffixes |
 | `MC-VALID-001` | Cross-layer inputs use Jakarta/Spring Validation, groups, approved normalization, and tests |

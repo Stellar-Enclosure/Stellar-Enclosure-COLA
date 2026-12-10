@@ -91,7 +91,7 @@ Explicitly check for fetch-then-forward APIs, caller-supplied values derivable f
 
 Use this matrix to derive Step and file order. Do not group independent outcomes merely because they share a module.
 
-### 4.7 Java, Spring, and Egon-COLA Implementation Standards
+### 4.7 Java, Spring, and Stellar-Enclosure-COLA Implementation Standards
 
 For Java work, read `references/user-mandated-java-rules.md` and `references/java-spring-egon-coding-standards.md`, then complete both tables. For a non-Java Plan, retain the subsection and write an evidence-backed `N/A`; the Manual Check table still applies to scope, tests, and blockers.
 

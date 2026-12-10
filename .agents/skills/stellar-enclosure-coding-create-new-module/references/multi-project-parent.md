@@ -1,4 +1,4 @@
-# Aggregating Egon-COLA business projects
+# Aggregating Stellar-Enclosure-COLA business projects
 
 Read this when the user asks for an outer parent POM, a reactor containing several archetype-generated projects, or the inheritance relationship between them. Do not apply this layout to a single generated project without a requirement for an outer reactor.
 
@@ -39,7 +39,7 @@ shop/catalog-service/pom.xml parent: top.egon:stellar-enclosure-archetypes-paren
 
 List **project roots**, not their internal `domain`/`application`/`starter` modules again. Let Maven calculate reactor order from exact GAV dependencies. A peer Facade must use the actual sibling's published groupId/artifactId/version; merely placing both projects in `<modules>` does not supply or correct that dependency.
 
-## Adding Egon-COLA capabilities to generated projects
+## Adding Stellar-Enclosure-COLA capabilities to generated projects
 
 Keep three Maven concepts separate:
 
@@ -47,7 +47,7 @@ Keep three Maven concepts separate:
 | --- | --- | --- |
 | Outer business reactor | Relative `<module>` paths to generated **project roots** | Does not add Egon libraries to a generated project's classpath or manage versions for roots that do not inherit it |
 | Generated project root | Inherits `top.egon:stellar-enclosure-archetypes-parent`; owns its internal `<modules>`, current `stellar-enclosure.version`, and project-wide dependency management | A managed dependency does not become an actual dependency of every inner module |
-| Generated inner module | Declares the Egon Component, platform starter/contract, or sibling Facade it actually consumes in `<dependencies>` | Does not aggregate the source repositories of Egon-COLA |
+| Generated inner module | Declares the Egon Component, platform starter/contract, or sibling Facade it actually consumes in `<dependencies>` | Does not aggregate the source repositories of Stellar-Enclosure-COLA |
 
 The published archetypes parent imports `top.egon:stellar-enclosure-components-bom` at `${stellar-enclosure.version}` and explicitly manages some platform artifacts, including `stellar-enclosure-tianshu-starter`, `stellar-enclosure-tianshu-http-registration-starter`, `stellar-enclosure-yuheng-starter-openapi`, and `stellar-enclosure-yuheng-starter-openapi-webmvc`. The Components BOM manages many Component coordinates, including Common Core, the MP-SDJ starter, cache, ID, RPC and transactional outbox. Check the **current** parent/BOM for the exact requested artifact; they do not manage every Platform artifact. Do not treat `stellar-enclosure-platform/pom.xml` as an importable BOM merely because it has `pom` packaging.
 

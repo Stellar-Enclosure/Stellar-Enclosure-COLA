@@ -1,4 +1,4 @@
-# Java, Spring, and Egon-COLA Execution Standards
+# Java, Spring, and Stellar-Enclosure-COLA Execution Standards
 
 Dependency changes and DDL/CRUD templates follow `references/backend-code-generation.md` and the execution skill's autonomous decision rule. Try compliant use of existing capabilities before considering a separately authorized dependency.
 
@@ -8,7 +8,7 @@ Read `references/user-mandated-java-rules.md` first, then this reference before 
 
 ## Precedence and stop boundary
 
-Apply, in order: the user's latest explicit requirements and applicable `AGENTS.md`; the current project's explicit conventions and selected Egon-COLA Archetype; the effective Specs and approved Plan; this reference; compatible nearby style.
+Apply, in order: the user's latest explicit requirements and applicable `AGENTS.md`; the current project's explicit conventions and selected Stellar-Enclosure-COLA Archetype; the effective Specs and approved Plan; this reference; compatible nearby style.
 
 When compliance needs a local file or implementation adjustment, use the skill's intent-preserving revision procedure and verify the compliant candidate. Apply the blocker criteria to unresolved compliance conflicts and material changes. Mandatory standards remain part of every candidate's verification.
 
@@ -20,9 +20,9 @@ Before editing the first Step, and again when a Step touches a new module:
 2. identify exactly one allowed architecture from evidence:
    - traditional `biz.controller`, `biz.service`, nested `biz.service.impl`, `biz.dao`, `biz.config`, `biz.utils`, `biz.domain`; or
    - the exact selected `stellar-enclosure-archetype-{light,service,web}` tree, verifier, and dependency direction;
-3. search the module and Egon-COLA for existing Entity/PO, BO/DTO/VO, Query/Command/Event, Converter, Validator, Component, Repository/DAO, Gateway, Service/Domain Service, Exception, Result, Enum, utility, Starter, and infrastructure capabilities;
+3. search the module and Stellar-Enclosure-COLA for existing Entity/PO, BO/DTO/VO, Query/Command/Event, Converter, Validator, Component, Repository/DAO, Gateway, Service/Domain Service, Exception, Result, Enum, utility, Starter, and infrastructure capabilities;
 4. verify the Plan's reuse ledger against current paths and resolved dependencies;
-5. use JDK/Spring/Spring Boot first, then an existing Starter, Egon-COLA Component/common infrastructure, or module-local abstraction;
+5. use JDK/Spring/Spring Boot first, then an existing Starter, Stellar-Enclosure-COLA Component/common infrastructure, or module-local abstraction;
 6. If a needed capability is genuinely missing, choose a minimal compliant implementation within existing dependencies or reuse an authorized dependency change. Record the capability gap, alternatives and impact. A required new dependency outside current authorization follows the dependency gate.
 
 Do not hybridize architectures or duplicate existing capability. Repository candidates must be reverified and may include common-core `BaseConverter<S,T>` / `BaseForwardConverter<S,T>` and `ValidationUtils`, MapStructPlus, starter validation, and archetype Qualifier propagation.

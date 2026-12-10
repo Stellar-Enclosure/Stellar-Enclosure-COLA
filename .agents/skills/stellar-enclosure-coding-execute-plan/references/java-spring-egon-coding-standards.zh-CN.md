@@ -1,4 +1,4 @@
-# Java、Spring 与 Egon-COLA 执行规范
+# Java、Spring 与 Stellar-Enclosure-COLA 执行规范
 
 依赖变更和 DDL/CRUD 模板遵循 `references/backend-code-generation.md` 及执行 skill 的自主决策规则。考虑单独授权引入依赖前，先尝试利用已有能力合规实现。
 
@@ -18,9 +18,9 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 
 1. 检查真实 Tree、Build Manifest、Java/Spring Boot 版本、依赖管理、`lombok.config`、生成源码、测试和全部环境 Profile；
 2. 根据证据且只识别一种允许架构：传统 `biz.controller`、`biz.service`、嵌套 `biz.service.impl`、`biz.dao`、`biz.config`、`biz.utils`、`biz.domain`；或准确的 Light、Service、Web archetype Tree、Verifier 与依赖方向；
-3. 搜索模块和 Egon-COLA 已有 Entity/PO、BO/DTO/VO、Query/Command/Event、Converter、Validator、Component、Repository/DAO、Gateway、Service/Domain Service、Exception、Result、Enum、工具、Starter 和基础设施；
+3. 搜索模块和 Stellar-Enclosure-COLA 已有 Entity/PO、BO/DTO/VO、Query/Command/Event、Converter、Validator、Component、Repository/DAO、Gateway、Service/Domain Service、Exception、Result、Enum、工具、Starter 和基础设施；
 4. 对照当前路径和解析依赖重新验证 Plan 复用账本；
-5. 优先 JDK/Spring/Spring Boot，再选已有 Starter、Egon-COLA Component/公共设施或模块内抽象；
+5. 优先 JDK/Spring/Spring Boot，再选已有 Starter、Stellar-Enclosure-COLA Component/公共设施或模块内抽象；
 6. 确有能力缺口时，在现有依赖内选择最小合规实现，或沿用已授权的依赖变更。记录能力缺口、候选和影响。确实需要超出当前授权的新依赖时，按依赖门禁处理。
 
 禁止混合架构或重复能力。必须重新核实 common core `BaseConverter<S,T>` / `BaseForwardConverter<S,T>`、`ValidationUtils`、MapStructPlus、Starter Validation 和 Archetype Qualifier 传播等候选。

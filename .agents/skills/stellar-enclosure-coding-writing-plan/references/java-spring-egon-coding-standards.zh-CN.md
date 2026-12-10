@@ -1,4 +1,4 @@
-# Java、Spring 与 Egon-COLA Plan 规范
+# Java、Spring 与 Stellar-Enclosure-COLA Plan 规范
 
 Dependency introduction and DDL/CRUD templates must also follow `references/backend-code-generation.md`: no autonomous dependencies; an unmet capability requires a user-approved introduction plan.
 
@@ -18,19 +18,19 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 
 1. 识别仓库根、受影响模块、Build Manifest、Java/Spring Boot 版本、依赖管理、`lombok.config`、生成源码、多环境配置和测试命令；
 2. 把真实 Tree 判定为且只判定为一种允许架构；
-3. 搜索当前模块和 Egon-COLA 已有 Entity/PO、BO/DTO/VO、Query/Command/Event、Converter、Validator、Component、Repository/DAO、Gateway、Service/Domain Service、Exception、Result、Enum、工具、Starter 和基础设施；
+3. 搜索当前模块和 Stellar-Enclosure-COLA 已有 Entity/PO、BO/DTO/VO、Query/Command/Event、Converter、Validator、Component、Repository/DAO、Gateway、Service/Domain Service、Exception、Result、Enum、工具、Starter 和基础设施；
 4. 核对当前 Spring/Spring Boot 版本已经提供的能力和解析后的依赖；
 5. 建立复用账本，逐项记录候选、准确路径/依赖、能力、适配/缺口、决策和所属 Step；
 6. 对每个额外依赖或自研替代证明需要、版本归属、维护/安全/运维影响和批准情况。
 
-组件已覆盖的能力必须优先复用 Egon-COLA；剩余能力检查 JDK/Spring、已有 Starter 和模块内实现，缺口有证据后先阻断并由用户批准具体依赖引入方案，再进行依赖修改；不得自行引入。不得重复实现 Spring/Egon-COLA 已有能力。
+组件已覆盖的能力必须优先复用 Stellar-Enclosure-COLA；剩余能力检查 JDK/Spring、已有 Starter 和模块内实现，缺口有证据后先阻断并由用户批准具体依赖引入方案，再进行依赖修改；不得自行引入。不得重复实现 Spring/Stellar-Enclosure-COLA 已有能力。
 
 必须在当前基线重新核实。候选包括 common core 的 `BaseConverter<S,T>` / `BaseForwardConverter<S,T>`、`ValidationUtils`、MapStructPlus、`spring-boot-starter-validation`、Archetype `lombok.config` 的 Qualifier 传播以及 Light、Service、Web archetype。
 
 ## 只允许两种架构
 
 - **传统分层**：保持 `biz.controller`、`biz.service`、嵌套 `biz.service.impl`、`biz.dao`、`biz.config`、`biz.utils` 和语义化 `biz.domain`，依赖方向为 Controller -> Service 接口 -> `service.impl` -> DAO。
-- **精确 Egon-COLA Archetype**：严格遵循已选 Archetype 的生成 Tree、Verifier 和依赖；Light 使用单工程职责，Service/Web 使用 `common`、`facade`、`domain`、`application`、`infrastructure`、`adapter`、`starter`。
+- **精确 Stellar-Enclosure-COLA Archetype**：严格遵循已选 Archetype 的生成 Tree、Verifier 和依赖；Light 使用单工程职责，Service/Web 使用 `common`、`facade`、`domain`、`application`、`infrastructure`、`adapter`、`starter`。
 
 禁止第三种架构、通用 DDD 猜测、`biz.*` 与 COLA 混搭、模块改名或新增层。真实 Tree 不符合两者或证据冲突时，Plan 必须阻断并找用户决策。
 
@@ -87,7 +87,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 | Check ID | 阻断主题 |
 | --- | --- |
 | `MC-ARCH-001` | 只识别并保持一种允许架构 |
-| `MC-REUSE-001` | 已先检查 Spring、Starter、Egon-COLA 和模块内复用 |
+| `MC-REUSE-001` | 已先检查 Spring、Starter、Stellar-Enclosure-COLA 和模块内复用 |
 | `MC-DEP-001` | 新依赖/自研有已证明缺口和批准，否则不新增 |
 | `MC-NAME-001` | 类型名语义明确且无含糊载体后缀 |
 | `MC-VALID-001` | 每组输入约束在一个入口校验，有分组、规范化、错误映射和测试证据 |

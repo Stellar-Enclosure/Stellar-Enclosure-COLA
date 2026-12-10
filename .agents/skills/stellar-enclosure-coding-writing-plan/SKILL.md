@@ -1,6 +1,6 @@
 ---
 name: stellar-enclosure-coding-writing-plan
-description: Use when a coding task has a specific reviewed or accepted specification and needs a repository-grounded, implementation-ready, file-by-file plan with exact dependency order, Java/Spring/Egon-COLA standards, blocking Manual Checks, validation commands, and per-Step commit scopes before code changes begin.
+description: Use when a coding task has a specific reviewed or accepted specification and needs a repository-grounded, implementation-ready, file-by-file plan with exact dependency order, Java/Spring/Stellar-Enclosure-COLA standards, blocking Manual Checks, validation commands, and per-Step commit scopes before code changes begin.
 ---
 
 # Stellar Enclosure Coding Plan Writing
@@ -62,14 +62,14 @@ Apply the effective rules in `references/egon-java-cqe-contract.md` before the h
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
 2 每层之间必须被 springboot-validation 校验，复用对象使用分组校验；基于原生和自定义约束注解、@Valid、@Validated 及 ConstraintValidator 扩展实现。ValidationUtils 只承担通用手工校验，不承载全部业务校验；电话号码复用 libphonenumber。
-3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 egon-cola-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
+3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 stellar-enclosure-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
 4业务类必须使用@Slf4j注解注入log对象。如果业务类被spring管理，必须指定名称，如果是单例的情况下，参考@Service("userService")。如果需要依赖注入，必须@RequiredArgsConstructor进行修饰，不要代码中写。且属性必须被@qualify修饰。
 5 工具类只允许使用jdk原生、Apache Commons(commons-lang3、commons-collections4、commons-io、commons-text、commons-codec、commons-beanutils)、Guava。针对Tika按需引入。
 6 JSON 使用 Spring Boot Jackson；持久化枚举值使用 @EnumValue，向前端输出的枚举值使用 @JsonValue，禁止 ordinal 作为业务编码。
 7 springboot 多环境配置文件，必须保持配置一致，但值不一定一致。
 9 复杂业务必须引入设计模式，不允许硬编码
 10 日期相关的必须使用java.time下的实体类，不允许使用java.util下的
-11 只允许现有三层结构或当前 egon-cola-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 egon-cola-components；持久化模块必须使用 Egon COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 egon-cola-component-transactional-outbox-starter 或 MQ 中间件投递。
+11 只允许现有三层结构或当前 stellar-enclosure-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 stellar-enclosure-components；持久化模块必须使用 Stellar-Enclosure COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 stellar-enclosure-component-transactional-outbox-starter 或 MQ 中间件投递。
 ```
 
 Do not translate, renumber, correct, shorten, or paraphrase this block. `references/user-mandated-java-rules.md` resolves literal spellings to exact Java/Spring symbols without relaxing them.
@@ -93,7 +93,7 @@ Do not translate, renumber, correct, shorten, or paraphrase this block. `referen
 15. Do not mark a Plan `Ready` without an explicitly accepted primary Spec and explicit user/decision-owner approval of the Plan. A complete Plan awaiting review is `Review`; a Spec or decision blocker requires `Draft` or `Blocked`.
 16. Read `references/file-by-file-planning.md` completely. Every Step must state baseline/end state, test-first applicability, exact ordered files, validation working directory, commit paths, and one semantic outcome. Every file must include current repository evidence, dependencies/consumers, input/output/state mapping, error/edge behavior, the required change in prose, verification contribution, and after-file state.
 17. Before planning files, perform a Spec simplicity and implementation-necessity audit. Do not silently compile an unjustified API, parameter-preflight flow, class, layer, table, cache, job, dependency, or page into implementation. When the direct/reuse alternative satisfies the same requirements or the Spec lacks a necessity decision, return `REVISE`/`BLOCKED` with evidence and exact Spec sections; do not redesign inside the Plan.
-18. For every Java Plan, read `references/user-mandated-java-rules.md` and `references/java-spring-egon-coding-standards.md` completely. Before assigning files, prove exactly one allowed architecture profile from the current tree and selected Archetype, then build a reuse ledger covering Spring, Spring Boot Starters, Egon-COLA Components/common infrastructure, and module-local candidates. Do not plan a new dependency or custom replacement without a proven capability gap and approved impact.
+18. For every Java Plan, read `references/user-mandated-java-rules.md` and `references/java-spring-egon-coding-standards.md` completely. Before assigning files, prove exactly one allowed architecture profile from the current tree and selected Archetype, then build a reuse ledger covering Spring, Spring Boot Starters, Stellar-Enclosure-COLA Components/common infrastructure, and module-local candidates. Do not plan a new dependency or custom replacement without a proven capability gap and approved impact.
 19. Every Step must list the applicable blocking `MC-*` IDs, and every affected Java file must state its standards impact. The change descriptions and validation must make semantic naming, single-boundary Validation/groups/normalization, exact Value-object record/ordinary class Lombok modeling, MapStruct/MapStructPlus with Egon `BaseConverter` for bidirectional conversion or `BaseForwardConverter` for irreversible projection, Bean names/injection/Qualifier propagation, `@Slf4j`, utilities, Jackson, `java.time`, configuration parity, and the mandatory approved pattern for each Complex business flow executable rather than aspirational.
 20. Complete every Manual Check row one by one in Chapter 12. An applicable row requires `PASS` and concrete repository/Plan evidence; an inapplicable row requires evidence-backed `N/A`. Any missing ID/evidence, `FAIL`, `BLOCKED`, `UNKNOWN`, or unresolved exception prohibits a PASS verdict.
 21. Apply the numbered checks in `references/user-mandated-java-rules.md` using the effective Java/CQE contract. Chapter 4 must preserve ten independent rows using original numbering `1, 2, 3, 4, 5, 6, 7, 9, 10, 11`; every Step must contain `Literal Rules:` and every affected file `Literal rule enforcement:`. Mandatory wording may not be converted into “prefer/consider/when compatible.” A conflict returns to the Spec/user and blocks PASS.
@@ -182,7 +182,7 @@ Each Step must use this sequence contract:
    - input/output/field/state mapping, including null/default/enum/time/precision and persistence/side effects;
    - validation, permission, missing, duplicate, concurrent, dependency, rollback, and compatibility behavior as applicable;
    - `Required change:` concise prose stating the change and expected behavior; optionally add `Complex logic (pseudocode):` followed by a few ordinary Markdown bullets for essential order, branches, and state changes;
-   - applicable Java/Spring/Egon-COLA standards, exact annotations/contracts, and Manual Check IDs;
+   - applicable Java/Spring/Stellar-Enclosure-COLA standards, exact annotations/contracts, and Manual Check IDs;
    - exact effective Rule numbers and the concrete non-weakened enforcement for this file;
    - the exact test/gate to which this file contributes;
    - the expected intermediate repository state after this file.

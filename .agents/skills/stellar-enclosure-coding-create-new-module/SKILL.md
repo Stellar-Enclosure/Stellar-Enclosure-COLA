@@ -1,13 +1,13 @@
 ---
 name: stellar-enclosure-coding-create-new-module
 description: >
-  Generate one Egon-COLA Maven business project (light, service, web,
+  Generate one Stellar-Enclosure-COLA Maven business project (light, service, web,
   or agent), or design/create its explicitly requested outer Maven reactor.
   Use for scaffold creation and initial parent/BOM relationships, not existing
   business implementation or frontend scaffolds.
 ---
 
-# Create an Egon-COLA business project
+# Create an Stellar-Enclosure-COLA business project
 
 Generate one Maven project with `archetype:generate` when requested. A scaffold-only request ends with the creation and example-cleanup handoff. If the same user request already includes real business design/implementation, hand the generated project to `stellar-enclosure-coding-writing-spec` within that authorization and follow its review gate. When the request concerns only the outer parent POM, give the repository-grounded parent/aggregation answer without generating a business project. This creation phase does not write a Spec, a Plan, business code, SQL, or codegen output.
 
@@ -48,7 +48,7 @@ After generation, inspect the actual bundled example chains and report their exa
 
 The first real-business Spec must scan the entire generated project across all modules, including unused example domains unrelated to that first feature. `stellar-enclosure-coding-writing-spec` records every candidate as Delete, Replace, Real business, Infrastructure, Applied history or Blocked in its §2.5 inventory. The approved Plan removes/replaces all unused executable examples before accepting the first real-business feature; reference-only retention is not allowed. Existing partially implemented projects with remnants follow the same rule.
 
-Preserve necessary application/technical wiring and code already implementing an evidenced real requirement. Remove sample SQL only while unapplied; applied history requires a new corrective version. Scope/data/contract uncertainty is resolved in the Spec, not by name-based deletion. This lifecycle applies to the user's generated business project; do not delete examples from Egon-COLA's maintained `source-projects`, `definitions` or `.generated` repositories.
+Preserve necessary application/technical wiring and code already implementing an evidenced real requirement. Remove sample SQL only while unapplied; applied history requires a new corrective version. Scope/data/contract uncertainty is resolved in the Spec, not by name-based deletion. This lifecycle applies to the user's generated business project; do not delete examples from Stellar-Enclosure-COLA's maintained `source-projects`, `definitions` or `.generated` repositories.
 
 ## Handoff
 

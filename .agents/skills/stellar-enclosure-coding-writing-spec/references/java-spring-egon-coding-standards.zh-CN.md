@@ -1,4 +1,4 @@
-# Java、Spring 与 Egon-COLA 编码规范
+# Java、Spring 与 Stellar-Enclosure-COLA 编码规范
 
 Dependency introduction and DDL/CRUD templates must also follow `references/backend-code-generation.md`: no autonomous dependencies; an unmet capability requires a user-approved introduction plan.
 
@@ -26,7 +26,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 按以下顺序执行规则：
 
 1. 用户最新明确要求和适用的 `AGENTS.md`；
-2. 当前项目明确规范和已选 Egon-COLA Archetype 契约；
+2. 当前项目明确规范和已选 Stellar-Enclosure-COLA Archetype 契约；
 3. 本参考；
 4. 只有不与上述规则冲突时才沿用附近存量代码风格。
 
@@ -38,20 +38,20 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 
 1. 识别仓库根目录、受影响模块、构建清单、Java/Spring Boot 版本、依赖管理、`lombok.config`、多环境配置、测试和生成源码规则；
 2. 按下方允许形态判定代码结构；
-3. 搜索当前模块和 Egon-COLA 已有 Entity/PO、DTO/VO/BO、Query/Command/Event、Converter、Validator、Component、Repository/DAO、Gateway、Service/Domain Service、Exception、Result、Enum、工具、Starter 和基础设施；
+3. 搜索当前模块和 Stellar-Enclosure-COLA 已有 Entity/PO、DTO/VO/BO、Query/Command/Event、Converter、Validator、Component、Repository/DAO、Gateway、Service/Domain Service、Exception、Result、Enum、工具、Starter 和基础设施；
 4. 核对当前版本已经提供的 Spring/Spring Boot 官方能力；
 5. 建立复用账本，写明候选项、准确路径/依赖、能力、适配或缺口和最终复用决策；
 6. 检查现有与拟新增依赖以及其归属的 Starter/Component。
 
-平台能力优先复用匹配的 Egon-COLA 组件；剩余缺口检查 JDK/Spring、已有 Starter 与模块实现，再决定新增依赖或自研。
+平台能力优先复用匹配的 Stellar-Enclosure-COLA 组件；剩余缺口检查 JDK/Spring、已有 Starter 与模块实现，再决定新增依赖或自研。
 
-新增依赖或重复抽象在 Spec 写清准确能力缺口、已检查候选及不足、版本/维护/安全/运维影响，并在任何依赖引入前获得用户明确批准前，属于阻断项。不得本地重复实现 Spring 或 Egon-COLA 已有能力。
+新增依赖或重复抽象在 Spec 写清准确能力缺口、已检查候选及不足、版本/维护/安全/运维影响，并在任何依赖引入前获得用户明确批准前，属于阻断项。不得本地重复实现 Spring 或 Stellar-Enclosure-COLA 已有能力。
 
 当前仓库证据包括：
 
 - `stellar-enclosure-component-common-core` 的 `BaseConverter<S,T>` / `BaseForwardConverter<S,T>` 公共转换契约；
 - `stellar-enclosure-component-common-core` 的 Jakarta Validation 与 Group 工具 `ValidationUtils`；
-- Egon-COLA Archetype/common core 中的 MapStructPlus 依赖与 Processor；
+- Stellar-Enclosure-COLA Archetype/common core 中的 MapStructPlus 依赖与 Processor；
 - 生成项目边界/Application 模块中的 `spring-boot-starter-validation`；
 - Archetype `lombok.config` 中的 `lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier`；
 - `source-projects/stellar-enclosure-source-{light,service,web}` 脚手架；
@@ -67,7 +67,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 
 沿用项目已有的 `biz.controller`、`biz.service`、嵌套的 `biz.service.impl`、`biz.dao`、`biz.config`、`biz.utils` 和语义化 `biz.domain`，保持 Controller -> Service 接口 -> `service.impl` -> DAO 方向。不得在该形态中加入 DDD/COLA 模块。
 
-### Egon-COLA Archetype 架构
+### Stellar-Enclosure-COLA Archetype 架构
 
 严格使用项目选中的 `stellar-enclosure-archetypes` 模板和生成校验器。Light 使用 Archetype 的单项目包职责；Service/Web 使用 Archetype 规定的 `common`、`facade`、`domain`、`application`、`infrastructure`、`adapter`、`starter` 模块及依赖方向。不得自行解释通用 DDD/COLA、与 `biz.*` 混搭、重命名模块或新增 Archetype 不存在的层。
 
@@ -93,7 +93,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 - 在 Request/DTO/Command/Query/Event 或方法参数上声明约束，嵌套对象使用 `@Valid`；
 - 需要方法/边界校验时使用 Spring `@Validated`；
 - 复用输入对象必须通过明确 Validation Group 区分操作，不能弱化约束或复制近似类；
-- 优先 Jakarta 原生约束；显式/手动校验和 Group 调用使用 Egon-COLA 已有 `ValidationUtils`；
+- 优先 Jakarta 原生约束；显式/手动校验和 Group 调用使用 Stellar-Enclosure-COLA 已有 `ValidationUtils`；
 - 标准化数据只在一个命名边界归一化；电话号码相关变更使用 libphonenumber 等成熟方案完成解析、地区处理、规范化和有效性校验；
 - 业务约束使用自定义注解与 ConstraintValidator 扩展，通用规则复用原生约束；ValidationUtils 仅手工触发，不承载全部业务校验。
 - 写清校验顺序、规范化前后关系、错误映射、Null/Blank 语义、Group 选择和边界测试。
@@ -170,7 +170,7 @@ Read `references/egon-java-cqe-contract.md` for the effective 2026-12-01 modelin
 | Check ID | 阻断主题 |
 | --- | --- |
 | `MC-ARCH-001` | 已识别并保持唯一允许的架构形态 |
-| `MC-REUSE-001` | 新设计前已检查 Spring、Spring Boot Starter、Egon-COLA Component/公共基础设施和模块内复用候选 |
+| `MC-REUSE-001` | 新设计前已检查 Spring、Spring Boot Starter、Stellar-Enclosure-COLA Component/公共基础设施和模块内复用候选 |
 | `MC-DEP-001` | 每个新增依赖或自研替代都有已证明能力缺口和获批影响；否则不新增 |
 | `MC-NAME-001` | 每个新增/修改 Java 类型都有强制语义后缀，且无 `Data`/`Info`/`Param`/`Bean` 含糊命名 |
 | `MC-VALID-001` | 每组输入约束在一个入口校验，有分组、规范化、错误映射和测试证据 |

@@ -80,7 +80,7 @@
 - [ ] Exact feasible OpenAPI generation/parse/assert/diff and GraphQL schema/`GraphQlTester` checks are defined without presenting planned runtime checks as executed evidence.
 - [ ] `API-GATE-001` through `API-GATE-009` each appear once with `PASS` or evidence-backed protocol-absence `N/A`; failures or blockers are reflected in Chapter 20 and prohibit final PASS.
 
-## Java, Spring, Egon-COLA, and Manual Check gate
+## Java, Spring, Stellar-Enclosure-COLA, and Manual Check gate
 
 - [ ] The exact source block from `references/user-mandated-java-rules.md` remains present in both Skill entrypoints and was treated as mandatory rather than summarized guidance.
 - [ ] §6.2 contains separate Rule 1, 2, 3, 4, 5, 6, 7, 9, 10, and 11 rows in that order; no literal rule is merged, renumbered, weakened, or omitted.
@@ -90,7 +90,7 @@
 - [ ] Rule 9 classifies affected business logic and justifies patterns where an observed variation or substitution benefits from one.
 - [ ] For Java work, `references/java-spring-egon-coding-standards.md` was applied and every `MC-*` ID appears exactly once in §20.5.
 - [ ] `MC-ARCH-001` proves exactly one allowed architecture profile from the actual tree, selected Archetype/base package, module dependencies, and verifier; no hybrid or invented layer exists.
-- [ ] `MC-REUSE-001` contains a repository-backed reuse ledger covering JDK/Spring, Spring Boot Starters, Egon-COLA Components/common infrastructure, and module-local candidates.
+- [ ] `MC-REUSE-001` contains a repository-backed reuse ledger covering JDK/Spring, Spring Boot Starters, Stellar-Enclosure-COLA Components/common infrastructure, and module-local candidates.
 - [ ] `MC-DEP-001` proves every added dependency/custom replacement fills a documented gap with version/maintenance/security/operational impact; no duplicate Spring/Egon capability is designed.
 - [ ] `MC-NAME-001` inventories affected Java types and enforces explicit PO/BO/DTO/VO/Query/Command/Event/Result or behavior suffixes; no new ambiguous `Data`, `Info`, `Param`, or `Bean` carrier exists.
 - [ ] `MC-VALID-001` maps every affected input boundary to `spring-boot-starter-validation`, Jakarta annotations, `@Valid`/`@Validated`, groups for reused inputs, `ValidationUtils`, normalization, error mapping, and tests; custom validators have a proven gap.
@@ -118,7 +118,7 @@
 - [ ] Controllers depend on Service interfaces and never call DAO or `service.impl` directly.
 - [ ] `service.impl` owns business orchestration and normal transaction boundaries; DAO owns persistence access and no business policy.
 - [ ] Config contains technical wiring rather than workflows; Utils is stateless, cohesive, and not a business-rule dumping ground.
-- [ ] A traditional profile does not introduce COLA/DDD layers; an Egon-COLA profile follows the exact selected Archetype and does not introduce `biz.*` or custom modules.
+- [ ] A traditional profile does not introduce COLA/DDD layers; an Stellar-Enclosure-COLA profile follows the exact selected Archetype and does not introduce `biz.*` or custom modules.
 - [ ] Interface fields trace through only the applicable, justified transport/domain/persistence/frontend roles; an inapplicable layer does not force a wrapper class.
 - [ ] Every proposed Java object has one repository-defined role, owner, boundary, consumers, and a concrete reason to exist or evidence that reuse is safe.
 - [ ] POJO is treated as an umbrella term; DAO/Repository/Mapper/Gateway types are treated as access components, not data carriers.

@@ -1,6 +1,6 @@
 ---
 name: stellar-enclosure-coding-writing-plan
-description: 当编码任务已有明确且经过审核或接受的 Spec，需要在修改代码前编写基于仓库、可直接实施的逐文件 Plan，并明确依赖顺序、Java/Spring/Egon-COLA 规范、阻断型 Manual Check、验证命令和逐 Step 提交范围时使用。
+description: 当编码任务已有明确且经过审核或接受的 Spec，需要在修改代码前编写基于仓库、可直接实施的逐文件 Plan，并明确依赖顺序、Java/Spring/Stellar-Enclosure-COLA 规范、阻断型 Manual Check、验证命令和逐 Step 提交范围时使用。
 ---
 
 # EGON 编码 Plan 编写
@@ -64,14 +64,14 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
 2 每层之间必须被 springboot-validation 校验，复用对象使用分组校验；基于原生和自定义约束注解、@Valid、@Validated 及 ConstraintValidator 扩展实现。ValidationUtils 只承担通用手工校验，不承载全部业务校验；电话号码复用 libphonenumber。
-3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 egon-cola-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
+3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 stellar-enclosure-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
 4业务类必须使用@Slf4j注解注入log对象。如果业务类被spring管理，必须指定名称，如果是单例的情况下，参考@Service("userService")。如果需要依赖注入，必须@RequiredArgsConstructor进行修饰，不要代码中写。且属性必须被@qualify修饰。
 5 工具类只允许使用jdk原生、Apache Commons(commons-lang3、commons-collections4、commons-io、commons-text、commons-codec、commons-beanutils)、Guava。针对Tika按需引入。
 6 JSON 使用 Spring Boot Jackson；持久化枚举值使用 @EnumValue，向前端输出的枚举值使用 @JsonValue，禁止 ordinal 作为业务编码。
 7 springboot 多环境配置文件，必须保持配置一致，但值不一定一致。
 9 复杂业务必须引入设计模式，不允许硬编码
 10 日期相关的必须使用java.time下的实体类，不允许使用java.util下的
-11 只允许现有三层结构或当前 egon-cola-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 egon-cola-components；持久化模块必须使用 Egon COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 egon-cola-component-transactional-outbox-starter 或 MQ 中间件投递。
+11 只允许现有三层结构或当前 stellar-enclosure-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 stellar-enclosure-components；持久化模块必须使用 Stellar-Enclosure COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 stellar-enclosure-component-transactional-outbox-starter 或 MQ 中间件投递。
 ```
 
 禁止翻译、重新编号、纠错、缩写或概括该区块。`references/user-mandated-java-rules.zh-CN.md` 只把原始拼写解析为准确 Java/Spring 符号，不能放松规则。
@@ -95,7 +95,7 @@ python3 <skill-root>/scripts/validate_skill_resources.py
 15. 主 Spec 未明确接受、Plan 未经用户/决策负责人批准时，不能把 Plan 标为 `Ready`。完整待审时为 `Review`；存在 Spec 或决策阻塞时为 `Draft` 或 `Blocked`。
 16. 必须完整读取 `references/file-by-file-planning.zh-CN.md`。每个 Step 都要写基线/结束状态、Test-first 适用性、准确文件顺序、验证工作目录、Commit Paths 和一个语义结果。每个文件都要写当前仓库证据、依赖/消费者、输入输出/状态映射、错误/边界行为、所需变更的文字说明、验证贡献和 After-file 状态。
 17. 规划文件前执行 Spec 简洁性与实施必要性审核。不能把无依据 API、参数 Preflight、类、分层、表、缓存、Job、依赖或页面静默编译成实施步骤。如果直接/复用方案满足同一需求，或 Spec 缺少必要性决策，必须带证据和准确 Spec 章节返回 `REVISE`/`BLOCKED`；不能在 Plan 内重新设计。
-18. 每个 Java Plan 必须完整读取 `references/user-mandated-java-rules.zh-CN.md` 和 `references/java-spring-egon-coding-standards.zh-CN.md`。分配文件前，根据当前 Tree 和已选 Archetype 证明且只证明一种允许架构，并建立覆盖 Spring、Spring Boot Starter、Egon-COLA Component/公共基础设施和模块内候选的复用账本。没有已证明能力缺口与获批影响时不能规划新依赖或自研替代。
+18. 每个 Java Plan 必须完整读取 `references/user-mandated-java-rules.zh-CN.md` 和 `references/java-spring-egon-coding-standards.zh-CN.md`。分配文件前，根据当前 Tree 和已选 Archetype 证明且只证明一种允许架构，并建立覆盖 Spring、Spring Boot Starter、Stellar-Enclosure-COLA Component/公共基础设施和模块内候选的复用账本。没有已证明能力缺口与获批影响时不能规划新依赖或自研替代。
 19. 每个 Step 都必须列出适用阻断型 `MC-*`，每个受影响 Java 文件写明规范影响。变更说明和验证必须把语义命名、选定入口的单次 Validation/Group/规范化、不可变值对象 record 与普通 class 的 Lombok 分类、MapStruct/MapStructPlus 与双向转换的 `BaseConverter` 或不可逆投影的 `BaseForwardConverter`、Bean 名/注入/Qualifier 传播、`@Slf4j`、工具、Jackson、`java.time`、配置一致性和实际变化点需要的获批模式落实为可执行内容。
 20. 第 12 章逐项完成全部 Manual Check。适用行必须有具体仓库/Plan 证据且为 `PASS`，不适用行必须有证据地 `N/A`。缺失 ID/证据、`FAIL`、`BLOCKED`、`UNKNOWN` 或未关闭例外都禁止 PASS。
 21. 按生效 Java/CQE 规范执行 `references/user-mandated-java-rules.zh-CN.md` 的编号检查。第 4 章按原编号 `1、2、3、4、5、6、7、9、10、11` 保留十个独立行；每个 Step 写 `Literal Rules:`，每个受影响文件写 `Literal rule enforcement:`。禁止把强制措辞改成“优先/考虑/兼容时”。冲突必须返回 Spec/用户并阻断 PASS。
@@ -184,7 +184,7 @@ python3 <skill-root>/scripts/validate_skill_resources.py
    - 输入/输出/字段/状态映射，包括空值/默认/枚举/时间/精度和持久化/副作用；
    - 适用的校验、权限、不存在、重复、并发、依赖、回滚和兼容行为；
    - `Required change:`：用简短文字写明需要完成的变更及预期行为；只有复杂逻辑才可补充 `Complex logic (pseudocode):`，用几条普通 Markdown 列表说明关键顺序、分支和状态；
-   - 适用 Java/Spring/Egon-COLA 规范、准确注解/契约和 Manual Check ID；
+   - 适用 Java/Spring/Stellar-Enclosure-COLA 规范、准确注解/契约和 Manual Check ID；
    - 准确原始 Rule 编号及本文件不可弱化的具体落实；
    - 本文件贡献的准确测试/门禁；
    - 该文件完成后的预期中间仓库状态。

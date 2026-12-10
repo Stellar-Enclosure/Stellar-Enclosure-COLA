@@ -1,6 +1,6 @@
 ---
 name: stellar-enclosure-coding-writing-spec
-description: Use when a coding task needs a repository-grounded RFC-style specification before implementation planning, including focused layer-local changes, Java/Spring/Egon-COLA coding standards, blocking Manual Checks, architecture selection between the traditional layered profile and an exact egon-cola-archetype COLA profile, requirements/use-case analysis, detailed REST/CQE/GraphQL and springdoc/OpenAPI 3 contracts, or database design.
+description: Use when a coding task needs a repository-grounded RFC-style specification before implementation planning, including focused layer-local changes, Java/Spring/Stellar-Enclosure-COLA coding standards, blocking Manual Checks, architecture selection between the traditional layered profile and an exact stellar-enclosure-archetype COLA profile, requirements/use-case analysis, detailed REST/CQE/GraphQL and springdoc/OpenAPI 3 contracts, or database design.
 ---
 
 # Stellar Enclosure Coding Spec Writing
@@ -63,14 +63,14 @@ Apply the effective rules in `references/egon-java-cqe-contract.md` before the h
 ```text
 1 类名规范，必须以 java的pojo规范命名。以dao po bo vo dto query command event等结尾
 2 每层之间必须被 springboot-validation 校验，复用对象使用分组校验；基于原生和自定义约束注解、@Valid、@Validated 及 ConstraintValidator 扩展实现。ValidationUtils 只承担通用手工校验，不承载全部业务校验；电话号码复用 libphonenumber。
-3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 egon-cola-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
+3 Java POJO 默认使用 class，注解为 @Data @NoArgsConstructor @AllArgsConstructor @Accessors(chain = true)，按构造目标选择 @Builder 或 @SuperBuilder；父类状态参与相等性时使用 @EqualsAndHashCode(callSuper = true)。只有不可变 value object 可以使用 record，并豁免 class 的 Lombok 规范；普通实体不能因简单而使用 record。使用 MapStruct、MapStructPlus 和 stellar-enclosure-component-common-core 的 BaseConverter（双向）或 BaseForwardConverter（不可逆投影）进行转换。
 4业务类必须使用@Slf4j注解注入log对象。如果业务类被spring管理，必须指定名称，如果是单例的情况下，参考@Service("userService")。如果需要依赖注入，必须@RequiredArgsConstructor进行修饰，不要代码中写。且属性必须被@qualify修饰。
 5 工具类只允许使用jdk原生、Apache Commons(commons-lang3、commons-collections4、commons-io、commons-text、commons-codec、commons-beanutils)、Guava。针对Tika按需引入。
 6 JSON 使用 Spring Boot Jackson；持久化枚举值使用 @EnumValue，向前端输出的枚举值使用 @JsonValue，禁止 ordinal 作为业务编码。
 7 springboot 多环境配置文件，必须保持配置一致，但值不一定一致。
 9 复杂业务必须引入设计模式，不允许硬编码
 10 日期相关的必须使用java.time下的实体类，不允许使用java.util下的
-11 只允许现有三层结构或当前 egon-cola-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 egon-cola-components；持久化模块必须使用 Egon COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 egon-cola-component-transactional-outbox-starter 或 MQ 中间件投递。
+11 只允许现有三层结构或当前 stellar-enclosure-archetypes 的 DDD 结构，三层结构保持现状。必须尽量复用 stellar-enclosure-components；持久化模块必须使用 Stellar-Enclosure COLA MP Starter，DDL 统一由 egon-mp-sdj-ext-starter 分布式管理。业务唯一键必须组合业务列与 deletedAt（数据库 deleted_at），并验证 NULL、租户及重复软删除语义。采用 CQE（Command Query Event）；Event 必须经 stellar-enclosure-component-transactional-outbox-starter 或 MQ 中间件投递。
 ```
 
 Do not translate, renumber, correct, shorten, or replace this block with a paraphrase. Literal spellings such as `@qualify`, `convertor`, and `SpringBoot-JackSon` are operationally resolved by `references/user-mandated-java-rules.md` without changing the source text.
@@ -296,7 +296,7 @@ Use exactly one:
 | Reusing a persistence object as a public contract to reduce classes | Keep persistence concerns behind the boundary and create only the necessary transport/view type |
 | Designing business services through a base-class hierarchy for code reuse | Compose explicit collaborators; allow inheritance only for a justified existing framework extension contract |
 | Placing `impl` beside `service` | Move implementations under `biz.service.impl` |
-| Mixing traditional-layer and Archetype COLA responsibilities, or adding COLA concepts while the traditional profile is selected | Select exactly one profile from repository evidence; keep traditional work in its approved packages, or follow the selected `egon-cola-archetype` tree exactly |
+| Mixing traditional-layer and Archetype COLA responsibilities, or adding COLA concepts while the traditional profile is selected | Select exactly one profile from repository evidence; keep traditional work in its approved packages, or follow the selected `stellar-enclosure-archetype` tree exactly |
 | Inventing a hybrid architecture instead of selecting the current traditional or exact Archetype profile | Stop, cite the real tree and Archetype evidence, and obtain a user decision before structural change |
 | Adding a dependency or helper without checking Spring/Egon/module reuse | Build the reuse ledger; use existing capability or document the proven gap and approved impact |
 | Using `Data`, `Info`, `Param`, or `Bean` for a new carrier | Rename it to the exact PO/BO/DTO/VO/Query/Command/Event/Result or behavior role |
