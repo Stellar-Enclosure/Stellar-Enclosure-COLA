@@ -1,4 +1,4 @@
-# 离线测试 profile：H2 以 PostgreSQL 方言顶替真实库，Flyway 与依赖真实 DDL 的组件一并关闭。
+# 离线测试 profile：H2 以 PostgreSQL 方言顶替真实库，schema-init 与依赖真实 DDL 的组件一并关闭。
 # `create extension vector`、`jsonb`、部分索引与 `lower(...)` 表达式索引只在真实 PostgreSQL 上可执行，
 # 因此本 profile 不校验迁移，迁移契约由 KnowledgeSchemaMigrationTest 以文本断言守住。
 spring:
@@ -60,9 +60,6 @@ spring:
     url: jdbc:h2:mem:agent_knowledge;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     username: sa
     password: ''
-  flyway:
-    enabled: false
-    locations: classpath:db/migration
 
 egon:
   cola:
@@ -369,6 +366,8 @@ agent:
         api-key: test-mcp-key
         request-timeout: PT15S
   knowledge:
+    schema-init:
+      enabled: false
     embedding:
       # 离线测试不装配嵌入模型（rag 组件在本 profile 关闭），此处占位以保持四份 profile 的键集合一致。
       base-url: http://test.invalid

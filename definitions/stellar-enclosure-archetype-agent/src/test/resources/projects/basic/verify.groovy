@@ -103,8 +103,8 @@ assert dependencyIds(poms.domain).contains("stellar-enclosure-component-common-m
 assert dependencyIds(poms.infrastructure).contains("stellar-enclosure-component-rag-starter")
 assert dependencyIds(poms.infrastructure).contains("stellar-enclosure-component-transactional-outbox-starter")
 assert dependencyIds(poms.infrastructure).contains("spring-ai-pgvector-store")
-assert dependencyIds(poms.infrastructure).contains("spring-boot-starter-flyway")
 assert dependencyIds(poms.infrastructure).contains("postgresql")
+assert !rootPomText.contains("flyway"): "Flyway must not appear in root POM"
 modules.each { module ->
     assert !dependencyIds(poms[module]).contains("spring-boot-starter-jdbc"):
             "spring-boot-starter-jdbc must stay forbidden in ${module} (EVD-003)"
@@ -119,9 +119,9 @@ modules.each { module ->
             "shardingsphere-sharding-core must stay transitive in ${module}"
 }
 
-// flyway-core 与 mybatis-plus-spring-boot4-starter 是 knowledge 域的持久化依赖，
-// 已由 Spec 2026-09-10-11-51 的 Amends 放开；其余禁项保持不变。
+// mybatis-plus-spring-boot4-starter 是 knowledge 域的持久化依赖；Flyway 已全部移除，归入禁项。
 def forbiddenDependencies = [
+    "spring-boot-starter-flyway", "flyway-core", "flyway-database-postgresql",
     "spring-boot-starter-data-jpa",
     "spring-boot-starter-data-redis", "spring-boot-starter-amqp", "dubbo-spring-boot-starter",
     "spring-boot-starter-graphql", "egon-cola-organization-facade", "egon-cola-evaluation-facade"
@@ -146,7 +146,7 @@ new java.util.jar.JarFile(agentArchive).withCloseable { archive ->
  "stellar-enclosure-component-common-mybatis-plus-sharding-jdbc-ext-spring-boot-starter-", "mybatis-plus-spring-boot4-starter-",
  "shardingsphere-jdbc-",
  "stellar-enclosure-component-rag-starter-",
- "spring-ai-pgvector-store-", "flyway-core-", "flyway-database-postgresql-", "postgresql-"].each { required ->
+ "spring-ai-pgvector-store-", "postgresql-"].each { required ->
     assert agentLibraries.any { it.startsWith(required) }: "Missing Agent runtime library ${required}"
 }
 def outboxLibraries = agentLibraries.findAll {
@@ -159,7 +159,7 @@ assert outboxLibraries == ['stellar-enclosure-component-transactional-outbox-sta
             "Expected inherited Spring AI 2.0.2 runtime for ${artifact}"
 }
 ["nacos-", "dubbo-",
- "spring-cloud-starter-alibaba-nacos-"].each { forbidden ->
+ "spring-cloud-starter-alibaba-nacos-", "flyway-", "spring-boot-flyway-"].each { forbidden ->
     assert !agentLibraries.any { it.startsWith(forbidden) }: "Forbidden Agent runtime library ${forbidden}"
 }
 // Google ADK's gRPC/Protobuf dependencies remain allowed.
@@ -191,6 +191,7 @@ def requiredFiles = [
     "${prefix}-application/src/main/java/it/pkg/application/research/manage/impl/DeepResearchManageImpl.java",
     "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/research/service/impl/AgentFlowDeepResearchAgentServiceImpl.java",
     "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/research/tool/McpResearchToolFactory.java",
+    "${prefix}-infrastructure/src/main/java/it/pkg/infrastructure/knowledge/config/KnowledgeSchemaInitializerConfiguration.java",
     "${prefix}-adapter/src/main/java/it/pkg/adapter/research/controller/DeepResearchController.java",
     "${prefix}-adapter/src/main/java/it/pkg/adapter/research/pojo/dto/StartDeepResearchDTO.java",
     "${prefix}-adapter/src/main/java/it/pkg/adapter/research/pojo/vo/DeepResearchEventVO.java",
@@ -259,6 +260,8 @@ profiles.each { profile ->
     requireQueueRoutes(text, profile)
     assert text.contains("ignored-tables: [egon_cola_outbox_message, ${queueTables.join(', ')}, ddl_history]"):
             "Expected Outbox technical tables in tenant filter exclusions for ${profile}"
+    assert text.contains("schema-init:"): "Missing agent.knowledge.schema-init in ${profile}"
+    assert !text.toLowerCase().contains("flyway"): "Flyway configuration must be absent in ${profile}"
     assert !text.contains('DEEP_RESEARCH_API_KEY'): 'Native USER authentication must replace the API key'
     assert !(text =~ /(?m)^\s{4}security:/): 'Retired Deep Research API-key configuration must be absent'
 
@@ -322,7 +325,8 @@ def generatedSourceText = sourceBoundaryFiles.collect { it.text }.join("\n").toL
 ["top.egon.internal.archetype.source", "stellar-enclosure-source-agent", "0.1.0-snapshot"].each { forbiddenToken ->
     assert !generatedSourceText.contains(forbiddenToken): "Generated project leaked source sentinel ${forbiddenToken}"
 }
-["spring-boot-starter-data-jpa", "jakarta.persistence", "jparepository", "graphql", "dubbo", "fastjson"].each { forbiddenToken ->
+["spring-boot-starter-data-jpa", "jakarta.persistence", "jparepository", "graphql", "dubbo", "fastjson",
+ "spring-boot-starter-flyway", "org.flywaydb", "spring.flyway"].each { forbiddenToken ->
     assert !generatedSourceText.contains(forbiddenToken): "Generated project leaked forbidden token ${forbiddenToken}"
 }
 

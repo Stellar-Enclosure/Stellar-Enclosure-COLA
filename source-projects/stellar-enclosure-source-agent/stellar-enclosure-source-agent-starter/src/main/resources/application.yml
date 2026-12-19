@@ -71,9 +71,6 @@ spring:
     url: ${AGENT_DB_URL:}
     username: ${AGENT_DB_USERNAME:}
     password: ${AGENT_DB_PASSWORD:}
-  flyway:
-    enabled: ${AGENT_FLYWAY_ENABLED:true}
-    locations: classpath:db/migration
 
 egon:
   cola:
@@ -378,6 +375,8 @@ agent:
         api-key: ${DEEP_RESEARCH_MCP_API_KEY:}
         request-timeout: ${DEEP_RESEARCH_MCP_REQUEST_TIMEOUT:PT15S}
   knowledge:
+    schema-init:
+      enabled: ${AGENT_KNOWLEDGE_SCHEMA_INIT_ENABLED:true}
     embedding:
       # 嵌入模型的供应商端点、凭据与模型名；向量维度只由 egon.cola.component.rag.dimensions 一处给出。
       base-url: ${AGENT_KNOWLEDGE_EMBEDDING_BASE_URL:}

@@ -15,7 +15,7 @@ import top.egon.cola.component.rag.autoconfigure.RagProperties;
  * Publishes the vector store the RAG component resolves by name.
  *
  * <p>The store owns its own table: {@code initializeSchema(true)} makes it issue the extension and
- * {@code vector_store} DDL on start-up, so Flyway never carries a copy of the framework's schema and
+ * {@code vector_store} DDL on start-up, so schema migrations never carry a copy of the framework's schema and
  * the table's width cannot drift from the dimension the component validates the model against.
  *
  * <p>Gated on the component being enabled, like the embedding model: without RAG nothing reads the

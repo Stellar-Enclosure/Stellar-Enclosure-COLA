@@ -43,7 +43,7 @@ common <- domain <- application <- adapter <- starter
 
 ## 持久化与数据库
 
-知识库领域持有三张表——`knowledge_base`、`knowledge_document` 与 outbox 队列 `egon_cola_outbox_message`——它们历史上由本工程的遗留迁移创建。目标规范现在是 MP-SDJ 分布式受管 DDL；现有 POM/配置仍需一次实现层面的迁移，当前实际运行的仍是 Flyway。向量表不在其中：`knowledgeRagVectorStore` bean 在首次启动时按组件校验过的嵌入模型维度创建它，因此不存在与向量库不一致的迁移。
+知识库领域持有三张表——`knowledge_base`、`knowledge_document` 与历史 outbox 队列 `egon_cola_outbox_message`——它们由 `KnowledgeSchemaInitializerConfiguration` 使用纯 Spring JDBC 按序幂等执行 `classpath*:db/migration/V*.sql`（状态记录在 `agent_knowledge_schema_migrations`）。目标规范为 MP-SDJ 分布式受管 DDL，不再使用 Flyway。向量表不在其中：`knowledgeRagVectorStore` bean 在首次启动时按组件校验过的嵌入模型维度创建它，因此不存在与向量库不一致的迁移。
 
 两张知识库表都带 tenant 列。tenant 与操作者都取自已验证的 USER 身份，由 `KnowledgeTenantMdcFilter` 写入 MP 的 tenant 与审计 MDC，并在请求结束后恢复；缺少已验证身份时返回 401，不存在默认 tenant 的配置项。部署时需要一个允许应用角色执行 `CREATE EXTENSION vector` 的 PostgreSQL 数据库，以及四个 profile 声明的 `spring.datasource` 配置键。
 

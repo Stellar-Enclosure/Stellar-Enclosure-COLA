@@ -67,9 +67,10 @@ class AgentArchitectureTest {
                     .filter(path -> path.toString().endsWith(".xml") || path.toString().endsWith(".java"))
                     .forEach(path -> {
                         String content = read(path);
-                        // flyway 与 mybatis 是 knowledge 域的持久化依赖，已由 Spec 2026-09-10-11-51 的 Amends 放开；
-                        // 其余禁项保持不变。
-                        for (String forbidden : List.of("spring-boot-starter-jdbc", "spring-boot-starter-data-redis",
+                        // mybatis 是 knowledge 域的持久化依赖，已由 Spec 2026-09-10-11-51 的 Amends 放开；
+                        // Flyway 已移除，其余禁项保持不变。
+                        for (String forbidden : List.of("spring-boot-starter-jdbc", "spring-boot-starter-flyway",
+                                "org.flywaydb", "spring-boot-starter-data-redis",
                                 "spring-boot-starter-amqp", "spring-boot-starter-graphql", "dubbo-spring-boot-starter",
                                 "stellar-enclosure-source-web")) {
                             assertFalse(content.toLowerCase().contains(forbidden), path + " contains " + forbidden);

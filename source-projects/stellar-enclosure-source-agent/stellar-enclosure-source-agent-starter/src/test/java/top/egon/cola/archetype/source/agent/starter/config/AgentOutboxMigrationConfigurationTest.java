@@ -19,45 +19,6 @@ import static org.mockito.Mockito.when;
 
 class AgentOutboxMigrationConfigurationTest {
     @Test
-    void flywayUsesTheExistingPhysicalPrimary() throws Exception {
-        var initializer = mock(OutboxManagedDdlInitializer.class);
-        var primary = mock(DataSource.class);
-        when(initializer.physicalMetadataDataSource("fingerprint")).thenReturn(primary);
-        var configuration = new AgentOutboxMigrationConfiguration();
-        org.assertj.core.api.Assertions.assertThat(configuration.agentFlywayDataSource(initializer, "fingerprint"))
-                .isSameAs(primary);
-        var method = AgentOutboxMigrationConfiguration.class.getDeclaredMethod("agentFlywayDataSource",
-                OutboxManagedDdlInitializer.class, String.class);
-        org.assertj.core.api.Assertions.assertThat(method.getAnnotation(org.springframework.boot.flyway.autoconfigure.FlywayDataSource.class))
-                .isNotNull();
-        org.assertj.core.api.Assertions.assertThat(method.getAnnotation(org.springframework.context.annotation.Bean.class).destroyMethod())
-                .isEmpty();
-    }
-
-    @Test
-    void flywayBindingKeepsTheLogicalBusinessDatasourcePrimary() {
-        var initializer = mock(OutboxManagedDdlInitializer.class);
-        var primary = mock(DataSource.class);
-        var logical = mock(DataSource.class);
-        when(initializer.physicalMetadataDataSource("fingerprint")).thenReturn(primary);
-        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
-                .withUserConfiguration(AgentOutboxMigrationConfiguration.class)
-                .withBean("dataSource", DataSource.class, () -> logical, definition -> definition.setPrimary(true))
-                .withBean("outboxManagedDdlInitializer", OutboxManagedDdlInitializer.class, () -> initializer)
-                .withBean("egonColaShardingRouteFingerprint", String.class, () -> "fingerprint")
-                .withBean("outboxMpStorageProperties", OutboxMpStorageProperties.class,
-                        () -> new OutboxMpStorageProperties().setMigrationMode(true))
-                .withPropertyValues("egon.cola.component.transactional-outbox.enabled=true", "spring.flyway.enabled=true")
-                .run(context -> {
-                    org.assertj.core.api.Assertions.assertThat(context).hasNotFailed();
-                    org.assertj.core.api.Assertions.assertThat(context.getBean(DataSource.class)).isSameAs(logical);
-                    org.assertj.core.api.Assertions.assertThat(context.getBean("agentFlywayDataSource")).isSameAs(primary);
-                    org.assertj.core.api.Assertions.assertThat(context.getBeanFactory().findAnnotationOnBean("agentFlywayDataSource",
-                            org.springframework.boot.flyway.autoconfigure.FlywayDataSource.class)).isNotNull();
-                });
-    }
-
-    @Test
     void blocksExistingMessagesUntilMaintenanceIsExplicitlyVerified() throws Exception {
         var primary = mock(DataSource.class);
         var connection = mock(Connection.class);
