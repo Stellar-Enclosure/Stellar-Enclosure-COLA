@@ -15,5 +15,6 @@ interface ImportMetaEnv {
   readonly VITE_OAUTH_JWKS_URI?: string
   readonly VITE_PERMISSION_NAMESPACE?: string
   readonly VITE_PERMISSION_ENVIRONMENT?: string
+  readonly VITE_API_BASE_URL?: string
   readonly VITE_BASE_PATH?: string
 }

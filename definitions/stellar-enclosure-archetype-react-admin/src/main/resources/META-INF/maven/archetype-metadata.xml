@@ -12,9 +12,13 @@
       <includes>
         <include>__gitignore__</include>
         <include>.env.example</include>
+        <include>.gitlab-ci.yml</include>
+        <include>Dockerfile</include>
         <include>package.json</include>
         <include>package-lock.json</include>
         <include>tsconfig.json</include>
+        <include>tsconfig.app.json</include>
+        <include>tsconfig.test.json</include>
         <include>eslint.config.mjs</include>
         <include>.prettierrc.json</include>
         <include>vite.config.ts</include>
@@ -31,6 +35,14 @@
     </fileSet>
     <fileSet filtered="false" encoding="UTF-8">
       <directory>scripts</directory>
+      <includes><include>**/*</include></includes>
+    </fileSet>
+    <fileSet filtered="false" encoding="UTF-8">
+      <directory>nginx</directory>
+      <includes><include>**/*</include></includes>
+    </fileSet>
+    <fileSet filtered="false" encoding="UTF-8">
+      <directory>public</directory>
       <includes><include>**/*</include></includes>
     </fileSet>
     <fileSet filtered="false" encoding="UTF-8">

@@ -43,6 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(createPublicOAuthClient).mockReturnValue({
     login, completeRedirect, authorizeInPopup, logout, identity: vi.fn(), selectResource: vi.fn(), bootstrap: vi.fn(),
+    authorizeSilently: vi.fn(), enableSilentRenewal: vi.fn(), logoutPortal: vi.fn(),
     authority: () => ({apiBaseUrl: apiBase, context: new AuthRequestContext(), resource: env.VITE_OAUTH_RESOURCE,
       authorizationHeader: () => 'Bearer fixture-access', invalidate}),
   })

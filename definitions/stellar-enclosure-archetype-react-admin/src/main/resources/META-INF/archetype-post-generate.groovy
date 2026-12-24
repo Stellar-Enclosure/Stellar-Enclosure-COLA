@@ -15,7 +15,7 @@ def replaceName = { String path ->
     if (!text.contains(sentinel)) throw new IllegalStateException('React project sentinel is missing: ' + path)
     file.setText(text.replace(sentinel, name), 'UTF-8')
 }
-['package.json', 'package-lock.json', 'permission-manifest.config.json', 'src/permissions/resources.ts'].each(replaceName)
+['package.json', 'package-lock.json', 'permission-manifest.config.json', 'src/permissions/resources.ts', '.gitlab-ci.yml'].each(replaceName)
 
 def pkg = new File(root, 'package.json')
 pkg.setText(pkg.getText('UTF-8').replaceFirst(/"version": "0\.0\.1"/, '"version": "' + request.version + '"'), 'UTF-8')

@@ -1,23 +1,40 @@
 import {defineMessages, defineResources} from '@stellar-enclosure/stellar-enclosure-web-shared/permissions'
 
 export const applicationPageCode = 'app.web'
-const homeTitle = '首页'
+const homeTitle = '资源目录'
 
 export const homeResource = {
-  key: 'app.page.home', type: 'PAGE', target: {route: '/home', label: homeTitle, order: '1'}, access: 'PUBLIC',
+  key: 'app.page.home',
+  type: 'PAGE',
+  target: {route: '/home', label: homeTitle, order: '1'},
+  access: 'PUBLIC',
   i18n: {pageCode: applicationPageCode, labelKey: 'home.title'},
 } as const
 
 export const applicationResources = defineResources([
-  {key: 'app.app.main', type: 'APP', target: {applicationCode: 'stellar-enclosure-source-react-admin'}, access: 'PUBLIC',
-    i18n: {pageCode: applicationPageCode, labelKey: 'app.title'}},
+  {
+    key: 'app.app.main',
+    type: 'APP',
+    target: {applicationCode: 'stellar-enclosure-source-react-admin'},
+    access: 'PUBLIC',
+    i18n: {pageCode: applicationPageCode, labelKey: 'app.title'},
+  },
   homeResource,
 ] as const)
 
 export const applicationMessages = defineMessages([
   {pageCode: applicationPageCode, key: 'app.title', defaultLocale: 'zh-CN', defaults: {'zh-CN': 'Stellar Enclosure', 'en-US': 'Stellar Enclosure'}},
-  {pageCode: applicationPageCode, key: 'home.title', defaultLocale: 'zh-CN', defaults: {'zh-CN': homeTitle, 'en-US': 'Home'}},
-  {pageCode: applicationPageCode, key: 'home.welcome', defaultLocale: 'zh-CN', defaults: {'zh-CN': '欢迎使用 Stellar Enclosure。', 'en-US': 'Welcome to Stellar Enclosure.'}},
+  {pageCode: applicationPageCode, key: 'home.title', defaultLocale: 'zh-CN', defaults: {'zh-CN': homeTitle, 'en-US': 'Resource Directory'}},
+  {pageCode: applicationPageCode, key: 'home.searchKeyword', defaultLocale: 'zh-CN', defaults: {'zh-CN': '关键字', 'en-US': 'Keyword'}},
+  {pageCode: applicationPageCode, key: 'home.searchKeywordPlaceholder', defaultLocale: 'zh-CN', defaults: {'zh-CN': '输入编码或名称', 'en-US': 'Enter code or name'}},
+  {pageCode: applicationPageCode, key: 'home.statusFilter', defaultLocale: 'zh-CN', defaults: {'zh-CN': '状态', 'en-US': 'Status'}},
+  {pageCode: applicationPageCode, key: 'home.statusActive', defaultLocale: 'zh-CN', defaults: {'zh-CN': '启用', 'en-US': 'Active'}},
+  {pageCode: applicationPageCode, key: 'home.statusDisabled', defaultLocale: 'zh-CN', defaults: {'zh-CN': '停用', 'en-US': 'Disabled'}},
+  {pageCode: applicationPageCode, key: 'home.columnCode', defaultLocale: 'zh-CN', defaults: {'zh-CN': '资源编码', 'en-US': 'Resource Code'}},
+  {pageCode: applicationPageCode, key: 'home.columnName', defaultLocale: 'zh-CN', defaults: {'zh-CN': '资源名称', 'en-US': 'Resource Name'}},
+  {pageCode: applicationPageCode, key: 'home.columnStatus', defaultLocale: 'zh-CN', defaults: {'zh-CN': '状态', 'en-US': 'Status'}},
+  {pageCode: applicationPageCode, key: 'home.columnUpdatedAt', defaultLocale: 'zh-CN', defaults: {'zh-CN': '更新时间 (UTC)', 'en-US': 'Updated At (UTC)'}},
+  {pageCode: applicationPageCode, key: 'home.empty', defaultLocale: 'zh-CN', defaults: {'zh-CN': '暂无资源记录', 'en-US': 'No resource records'}},
   {pageCode: applicationPageCode, key: 'login.initializing', defaultLocale: 'zh-CN', defaults: {'zh-CN': '初始化登录', 'en-US': 'Initializing sign-in'}},
   {pageCode: applicationPageCode, key: 'login.configurationInvalid', defaultLocale: 'zh-CN', defaults: {'zh-CN': '应用登录配置无效', 'en-US': 'Invalid application sign-in configuration'}},
   {pageCode: applicationPageCode, key: 'login.required', defaultLocale: 'zh-CN', defaults: {'zh-CN': '请登录', 'en-US': 'Please sign in'}},

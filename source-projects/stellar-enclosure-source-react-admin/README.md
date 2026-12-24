@@ -1,18 +1,21 @@
 # Stellar Enclosure React Admin
 
-React administration project using the shared Stellar Enclosure layout, HTTP client, identity and authorization SDKs.
+React administration console template built on the unified Stellar Enclosure `web-shared` (`0.1.25`) and `tianquan-jianshen-react-sdk` (`0.1.19`) baseline.
 
-Requires Node 24 and npm 11. When generating the project, use a lowercase npm-compatible artifact ID and an npm semantic version such as `0.1.0-SNAPSHOT`. Configure `.env.local` from `.env.example` and set the real business and application codes in `permission-manifest.config.json`. Provision a tenant PUBLIC client, a Resource audience, and the application API URL served by the Cilium Gateway. Set the console's HTTPS origin and the issuer's exact authorization, token and JWKS endpoints in the public environment file. Register the exact console callbacks at `<web-origin><base-path>oauth/callback` and `<web-origin><base-path>oauth/popup-callback`. Serve the SPA for both paths and permit its exact origin on the identity and Resource endpoints where cross-origin requests are required.
+Requires Node 24 and npm 11. When generating a project from the archetype, use a lowercase npm-compatible `artifactId` and a semantic version such as `0.1.0-SNAPSHOT`. Configure `.env.local` from `.env.example`, review `public/config.js` for runtime non-secret configuration overrides, and set the real business and application codes in `permission-manifest.config.json`.
 
-The shared SDK uses authorization code with PKCE and holds short-lived access tokens in memory. API calls go directly to the configured Resource URL with an audience-bound Bearer token and omitted cookies. The corresponding permission snapshot must match the signed identity and the configured namespace and environment. An embedded instance can authorize through an application-owned popup when the browser opener shares the configured console origin. Cross-origin embeds and embedded step-up actions link to the standalone console.
+## Architecture and runtime modes
 
-The source project includes a public home resource and a codegen-owned `src/generated/permissions.ts`. Generated feature routes are discovered from `src/features/**/*.routes.tsx`; their statically declared resources are collected in that owned file. Do not manually edit the generated registry. Its codegen state records the template baseline in a project produced by the archetype.
+- `src/main.tsx` mounts the application via `mountStellarConsole`, creating an isolated React root per mount and tearing it down cleanly under Wujie micro-frontend lifecycles.
+- `src/app/App.tsx` composes `<StellarConsoleApp />`, providing `TianquanSessionProvider`, `EmbeddedWorkbench` (`workbench-1` catalog registration, route presentation, and leave guards when embedded in Portal), `EnterpriseLayout` (standalone navigation, locale toggle, and tenant header), and a per-mount `QueryClient`.
+- `src/i18n/index.ts` registers authored (`src/permissions/resources.ts`) and codegen-owned (`src/generated/permissions.ts`) dictionaries through `createStellarAppI18n`, synchronizing `zh-CN` / `en-US` across `stellar.portal.tianshu.locale`, `stellar:locale-change`, and `window.$wujie?.props?.tianshuLocaleHost` with Tianshu runtime overlay support (`useTianshuPageI18n`).
+- `src/app/api.ts` provides `consoleApiClient` (`createStellarApiClient`) with automatic `Accept-Language`, Bearer token injection, and 401 refresh retry, while retaining `createApplicationAuthorization` (`createPublicOAuthClient` + `Rbac3ApiClient`) for direct Cilium Gateway Resource URL OAuth2 PKCE + RBAC3 active-role workflows (`AuthorizationProvider` and `RoleActivation`).
+- `src/app/routes.tsx` discovers generated feature route modules from `src/features/**/*.routes.tsx` and validates declared resources with `FrontendResourceRegistry`. Do not manually edit `src/generated/permissions.ts`; its SHA-256 baseline is tracked in `.egon/codegen/state.json` for generated projects.
+- `src/features/home/HomePage.tsx` demonstrates the zero-subtitle, zero-marketing-copy `PageTemplate` + `WorkspaceList` + `WorkspaceTable` pattern.
 
-## Build and permissions
+## Build, container delivery, and permissions
 
-The package lock pins the reviewed OAuth-capable SDK 0.1.0 artifacts. Use the byte-identical registry packages once published. For isolated validation before promotion, resolve the two reviewed local tarballs in a disposable copy of the lock and retain their recorded integrity values.
-
-Set `PAC_SDK_DIR` to the reviewed web-sdk checkout, `PAC_TOOLCHAIN_LOCK` to the included lock, and `PAC_CONTRACT_ARTIFACT` to the exact contract JAR named by that lock. `npm run build` invokes the shared permission build and emits a FULL manifest plus artifact evidence. The included lock pins a real SDK commit and contract digest; the commit must be available to the build runner. A `LOCAL_UNCOMMITTED` lock can instead be supplied for local checks only. Production delivery requires the clean pinned SDK checkout, a digest-verified contract and a configured `permission-targets.json`.
+`tsconfig.json` splits typechecking into `tsconfig.app.json` (production sources without Node/test globals) and `tsconfig.test.json` (Vitest + Testing Library + Vite configuration), both enforcing `strict`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedIndexedAccess`, and `verbatimModuleSyntax`.
 
 ```sh
 npm ci
@@ -24,6 +27,5 @@ npm run build
 
 Format selected files with `npm run format -- src/path/to/file.tsx`.
 
-The included GitHub workflow performs offline validation on ordinary pushes and pull requests. The separate protected `permission-delivery` workflow invokes the shared SDK adapter for candidate registration or activation. Enable it only after committing a real `PINNED_COMMIT` lock and configuring the target, protected environments, credentials and a trusted deployment workflow. Registration does not grant roles; activation requires trusted deployment evidence and the complete producer set. See the SDK permissions README for the required target, credential, revision and operation ID. Never place credentials in this repository.
-
-The template itself does not establish a live login, deployed authorization service or remote registration. Generated files must be reviewed with the backend API and business rules.
+- **Standard SPA & GitLab CI delivery**: `.gitlab-ci.yml` includes `stellar-enclosure/foundation/ci-templates` `/templates/spa-web.yml`, running `typecheck`, `lint`, `test`, `build`, and `VITE_BASE_PATH` asset/config prefix verification before packaging `dist/` and `nginx/default.conf` into the single-stage rootless `nginx-unprivileged` `Dockerfile`.
+- **Sealed permission-manifest build**: When `PAC_SDK_DIR` points to the pinned `web-sdk` checkout (with `PAC_TOOLCHAIN_LOCK` and `PAC_CONTRACT_ARTIFACT` configured, or `STELLAR_REQUIRE_PERMISSION_BUILD=true`), `npm run build` invokes `build-consumer.mjs` and embeds `dist/permission-build.json` plus `.generated/permissions/` evidence for `.github/workflows/ci.yml` and controlled `permission-delivery.yml` registration/activation. Never place credentials or secrets in `public/config.js`, `VITE_*`, or this repository.

@@ -3,7 +3,7 @@ import tsParser from '@typescript-eslint/parser'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  {ignores: ['dist/**', 'coverage/**', '.generated/**', 'src/generated/**']},
+  {ignores: ['dist/**', 'coverage/**', '.generated/**', 'src/generated/**', 'public/**']},
   {rules: {'no-empty': 'error'}},
   {
     files: ['**/*.{ts,tsx}'],
